@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Monitoring install</title>
+<meta name="claude:search" content="Thai step-by-step guide with copy buttons for installing a Zabbix 6.4 server and a Wazuh 4.14 server on Oracle Linux 8. Each command sits on its own line with a copy button, the server IP can be typed once and fills every command, and both install scripts are included to copy. Also called an install cheat sheet or runbook.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap">
+<style>
+  /* Layout: a narrow runbook column. Steps are a real sequence, so they are numbered; each command is one row with its own copy button. */
+  :root {
+    --bg: #f3f5f8;
+    --surface: #ffffff;
+    --ink: #14202e;
+    --muted: #5a6877;
+    --line: #d6dde6;
+    --accent: #1f5fbf;
+    --accent-ink: #ffffff;
+    --term-bg: #101a27;
+    --term-ink: #e6edf5;
+    --term-dim: #7f93a8;
+    --win: #8a5a00;
+    --win-bg: #fdf1d6;
+    --lin: #0f6b4a;
+    --lin-bg: #dff3ea;
+    --warn-bg: #fdecec;
+    --warn-ink: #8f1d1d;
+    --font-body: "IBM Plex Sans Thai", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0d141d; --surface: #151f2c; --ink: #e8eef5; --muted: #98a8b8; --line: #28374a;
+      --accent: #6aa6f5; --accent-ink: #08121f; --term-bg: #0a1018; --term-ink: #e6edf5; --term-dim: #7f93a8;
+      --win: #f0c36a; --win-bg: #3a2d0f; --lin: #6fd3a8; --lin-bg: #0f3326; --warn-bg: #3a1717; --warn-ink: #f5b3b3;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0d141d; --surface: #151f2c; --ink: #e8eef5; --muted: #98a8b8; --line: #28374a;
+    --accent: #6aa6f5; --accent-ink: #08121f; --term-bg: #0a1018; --term-ink: #e6edf5; --term-dim: #7f93a8;
+    --win: #f0c36a; --win-bg: #3a2d0f; --lin: #6fd3a8; --lin-bg: #0f3326; --warn-bg: #3a1717; --warn-ink: #f5b3b3;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.65; margin: 0;
+    padding-block: 28px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: clamp(1.7rem, 5vw, 2.3rem); line-height: 1.2; margin: 0 0 8px; text-wrap: balance; font-weight: 600; }
+  h2 { font-size: 1.3rem; margin: 0 0 4px; font-weight: 600; text-wrap: balance; }
+  p { margin: 0 0 12px; }
+  .lead { color: var(--muted); margin-bottom: 20px; }
+  section { margin-top: 44px; }
+  .sub { color: var(--muted); margin-bottom: 16px; }
+
+  .setup { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+  .setup label { display: grid; gap: 4px; font-size: .85rem; color: var(--muted); min-width: 0; }
+  .setup input { font: 500 1rem var(--font-mono); padding: 9px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); min-width: 0; width: 100%; }
+  .setup input:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .setup .hint { grid-column: 1 / -1; font-size: .85rem; color: var(--muted); margin: 0; }
+  @media (max-width: 520px) { .setup { grid-template-columns: 1fr; } }
+
+  ol.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; counter-reset: s; }
+  ol.steps > li { counter-increment: s; display: grid; grid-template-columns: 34px 1fr; gap: 12px; min-width: 0; }
+  ol.steps > li::before { content: counter(s); width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-weight: 600; display: grid; place-items: center; font-size: .9rem; margin-top: 2px; }
+  .step-body { min-width: 0; }
+  .step-title { font-weight: 600; margin: 0 0 2px; }
+  .step-note { color: var(--muted); font-size: .92rem; margin: 0 0 8px; }
+  .where { display: inline-block; font-size: .75rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; margin-bottom: 6px; letter-spacing: .02em; }
+  .where.win { background: var(--win-bg); color: var(--win); }
+  .where.lin { background: var(--lin-bg); color: var(--lin); }
+
+  .cmds { display: grid; gap: 6px; }
+  .cmd { display: grid; grid-template-columns: auto 1fr auto; align-items: stretch; background: var(--term-bg); border-radius: 8px; overflow: hidden; min-width: 0; }
+  .cmd .ps { color: var(--term-dim); font: 400 .9rem var(--font-mono); padding: 11px 0 11px 12px; user-select: none; }
+  .cmd code { font: 400 .9rem/1.5 var(--font-mono); color: var(--term-ink); padding: 11px 12px; white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
+  .cmd button { font: 500 .8rem var(--font-body); background: transparent; color: var(--term-ink); border: 0; border-left: 1px solid #ffffff22; padding: 0 14px; cursor: pointer; min-width: 74px; }
+  .cmd button:hover { background: #ffffff14; }
+  .cmd button[data-done="1"] { color: #6fd3a8; }
+
+  .note { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; font-size: .92rem; margin-top: 10px; }
+  .note.warn { background: var(--warn-bg); border-color: transparent; color: var(--warn-ink); }
+  .note b { font-weight: 600; }
+
+  .expect { margin-top: 8px; font-size: .88rem; color: var(--muted); }
+  .expect code { font-family: var(--font-mono); background: var(--surface); border: 1px solid var(--line); padding: 1px 6px; border-radius: 4px; color: var(--ink); }
+
+  details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; margin-top: 12px; }
+  summary { cursor: pointer; padding: 12px 14px; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; font-size: 1.3rem; color: var(--muted); }
+  details[open] summary::after { content: "−"; }
+  .script-tools { padding: 0 14px 10px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: .85rem; color: var(--muted); }
+  .script-tools button { font: 600 .85rem var(--font-body); background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 6px; padding: 8px 14px; cursor: pointer; }
+  pre.script { margin: 0; background: var(--term-bg); color: var(--term-ink); font: 400 .8rem/1.55 var(--font-mono); padding: 14px; overflow: auto; max-height: 420px; border-radius: 0 0 10px 10px; white-space: pre; }
+
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  .tbl { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  th { font-weight: 600; color: var(--muted); font-size: .8rem; }
+  td code { font-family: var(--font-mono); font-size: .85rem; }
+  footer { margin-top: 48px; color: var(--muted); font-size: .85rem; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <h1>ติดตั้ง Zabbix และ Wazuh server</h1>
+  <p class="lead">Oracle Linux 8 · Zabbix 6.4 + PostgreSQL 16 + Nginx · Wazuh 4.14 แบบ all-in-one<br>ทุกคำสั่งอยู่บรรทัดเดียวของตัวเอง กดปุ่ม คัดลอก แล้ววางทีละบรรทัด</p>
+
+  <div class="setup" aria-label="ค่าของเครื่อง">
+    <label>IP ของเครื่อง Linux ที่จะติดตั้ง
+      <input id="ip" value="10.10.10.129" inputmode="decimal" autocomplete="off" spellcheck="false">
+    </label>
+    <label>ชื่อผู้ใช้บนเครื่อง Linux
+      <input id="user" value="hr" autocomplete="off" spellcheck="false">
+    </label>
+    <p class="hint">พิมพ์ค่าสองช่องนี้ครั้งเดียว คำสั่งทุกบรรทัดด้านล่างจะเปลี่ยนตามทันที รหัสผ่านไม่ต้องใส่ที่หน้านี้ ให้พิมพ์เองตอนเครื่องถาม</p>
+  </div>
+
+  <section id="prep">
+    <h2>เตรียมเครื่อง Linux</h2>
+    <p class="sub">ทำครั้งเดียวก่อนติดตั้ง ที่หน้าจอ console ของเครื่อง Linux</p>
+    <ol class="steps" data-steps="prep"></ol>
+  </section>
+
+  <section id="send">
+    <h2>ส่งไฟล์สคริปต์เข้าเครื่อง</h2>
+    <p class="sub">ทำที่เครื่อง Windows ไฟล์ต้องอยู่ในโฟลเดอร์ Downloads (ดาวน์โหลดสคริปต์จาก repo หรือคัดลอกจากส่วนสคริปต์ด้านล่างไปบันทึกเป็นไฟล์)</p>
+    <ol class="steps" data-steps="send"></ol>
+  </section>
+
+  <section id="zabbix">
+    <h2>ติดตั้ง Zabbix server</h2>
+    <p class="sub">บนเครื่อง Linux ใช้เวลาประมาณ 5 ถึง 10 นาที</p>
+    <ol class="steps" data-steps="zabbix"></ol>
+  </section>
+
+  <section id="wazuh">
+    <h2>ติดตั้ง Wazuh server</h2>
+    <p class="sub">บนเครื่อง Linux (เครื่องเดียวกันหรือเครื่องอื่นก็ได้) ใช้เวลาประมาณ 10 ถึง 20 นาที เครื่องควรมี 4 CPU, 8 GB RAM และดิสก์ว่าง 50 GB</p>
+    <ol class="steps" data-steps="wazuh"></ol>
+  </section>
+
+  <section id="scripts">
+    <h2>ตัวสคริปต์</h2>
+    <p class="sub">เปิดดูหรือคัดลอกทั้งไฟล์ได้ที่นี่ ถ้าใช้เครื่องที่ต่อเน็ตได้ ดาวน์โหลดจาก GitHub ก็ได้เช่นกัน</p>
+    <details>
+      <summary>install-zabbix.sh <span style="font-weight:400;color:var(--muted);font-size:.85rem">175 บรรทัด</span></summary>
+      <div class="script-tools"><button data-copy-script="zs">คัดลอกทั้งไฟล์</button><span>วางลงไฟล์ด้วย nano แล้วบันทึกเป็น install-zabbix.sh</span></div>
+      <pre class="script" id="zs-view"></pre>
+    </details>
+    <details>
+      <summary>install-wazuh.sh <span style="font-weight:400;color:var(--muted);font-size:.85rem">108 บรรทัด</span></summary>
+      <div class="script-tools"><button data-copy-script="ws">คัดลอกทั้งไฟล์</button><span>วางลงไฟล์ด้วย nano แล้วบันทึกเป็น install-wazuh.sh</span></div>
+      <pre class="script" id="ws-view"></pre>
+    </details>
+  </section>
+
+  <section id="fix">
+    <h2>ถ้าติดปัญหา</h2>
+    <div class="tbl"><table>
+      <tr><th>อาการ</th><th>สาเหตุและวิธีแก้</th></tr>
+      <tr><td><code>Permission denied</code> ตอน scp</td><td>รหัสผ่านผิด หรือชื่อผู้ใช้ไม่ตรงกับเครื่อง ตรวจช่องชื่อผู้ใช้ด้านบน</td></tr>
+      <tr><td><code>Connection timed out</code></td><td>เครื่อง Linux ปิดอยู่ หรือ IP เปลี่ยน ตรวจด้วย <code>ip a</code> บนเครื่อง Linux</td></tr>
+      <tr><td><code>No such file or directory</code></td><td>ยังไม่ได้ <code>cd</code> ไปที่ Downloads หรือชื่อไฟล์พิมพ์ผิด</td></tr>
+      <tr><td>สคริปต์ขึ้น <code>ต้องรันด้วย root</code></td><td>ลืมใส่ <code>sudo</code> นำหน้าคำสั่ง</td></tr>
+      <tr><td>Wazuh login ไม่ได้</td><td>รหัสผ่านที่ตัวติดตั้งแสดง อ่านผิดระหว่างเลข 0 กับตัว O หรือ l กับ I ให้ดูซ้ำจากไฟล์ด้วยคำสั่งในขั้นตอน Wazuh ข้อสุดท้าย</td></tr>
+    </table></div>
+  </section>
+
+  <footer>รหัสผ่านทุกตัวให้ตั้งเองและเก็บเอง อย่าวางรหัสผ่านลงหน้านี้หรือในแชต เปลี่ยนรหัสผ่านเริ่มต้นของ Zabbix (Admin / zabbix) ทันทีหลังเข้าระบบครั้งแรก</footer>
+</div>
+
+<script type="text/plain" id="zs-src">#!/usr/bin/env bash
+# =====================================================================
+# ติดตั้ง Zabbix 6.4 + PostgreSQL 16 + Nginx บน Oracle Linux 8.x
+# สร้างจากคู่มือ "20240731_Zabbix_Install_Server_Zabbix.docx"
+#
+# วิธีใช้ (รันด้วย root บนเซิร์ฟเวอร์ปลายทาง):
+#   export ZBX_DB_PASS='รหัสผ่านฐานข้อมูลที่คุณตั้งเอง'
+#   export ZBX_SERVER_NAME='zabbix-myhr.com'     # ไม่ใส่ก็ได้ (ค่าเริ่มต้นตามคู่มือ)
+#   bash install-zabbix.sh
+#
+# หลังสคริปต์เสร็จ ให้เปิด http://<IP เซิร์ฟเวอร์>/ ทำ wizard ในเว็บต่อ
+# (ดูขั้นตอนท้ายสคริปต์)
+# =====================================================================
+set -euo pipefail
+
+# ---------- ตรวจก่อนเริ่ม ----------
+[[ $EUID -eq 0 ]] || { echo "ต้องรันด้วย root"; exit 1; }
+# ถ้ายังไม่ได้ตั้ง ZBX_DB_PASS และรันบนเทอร์มินัลจริง ให้ถามรหัสผ่านแบบไม่แสดงตัวอักษร
+if [[ -z "${ZBX_DB_PASS:-}" && -t 0 ]]; then
+  read -rsp "Set the Zabbix database password (min 10 chars): " ZBX_DB_PASS; echo
+  read -rsp "Type it again: " _ZBX_PW2; echo
+  [[ "$ZBX_DB_PASS" == "$_ZBX_PW2" ]] || { echo "Passwords do not match"; exit 1; }
+  (( ${#ZBX_DB_PASS} >= 10 )) || { echo "Password too short (min 10 chars)"; exit 1; }
+  unset _ZBX_PW2
+fi
+[[ -n "${ZBX_DB_PASS:-}" ]] || { echo "ตั้งค่า ZBX_DB_PASS ก่อน (export ZBX_DB_PASS='...')"; exit 1; }
+command -v dnf >/dev/null || { echo "สคริปต์นี้ใช้กับ Oracle Linux / RHEL 8 (ต้องมี dnf)"; exit 1; }
+. /etc/os-release
+[[ "${VERSION_ID%%.*}" == "8" ]] || { echo "คู่มือนี้สำหรับ EL 8 แต่เครื่องนี้คือ $PRETTY_NAME"; exit 1; }
+
+ZBX_SERVER_NAME="${ZBX_SERVER_NAME:-zabbix-myhr.com}"
+ZBX_REPO_URL="https://repo.zabbix.com/zabbix/6.4/rhel/8/x86_64/zabbix-release-6.4-1.el8.noarch.rpm"
+PGDG_URL="https://download.postgresql.org/pub/repos/yum/reporpms/EL-8-x86_64/pgdg-redhat-repo-latest.noarch.rpm"
+
+step() { printf '\n==> %s\n' "$*"; }
+
+# =====================================================================
+# 1) PostgreSQL 16
+# =====================================================================
+step "ข้อมูลเครื่อง"
+uname -a
+cat /etc/os-release | head -3
+
+step "เพิ่ม repo PostgreSQL (PGDG)"
+dnf install -y "$PGDG_URL"
+
+step "ปิด module postgresql ที่มากับระบบ"
+dnf -qy module disable postgresql
+
+step "ติดตั้ง postgresql16-server"
+dnf install -y postgresql16-server
+
+step "initdb (ข้ามถ้าเคยทำแล้ว)"
+if [[ ! -f /var/lib/pgsql/16/data/PG_VERSION ]]; then
+  /usr/pgsql-16/bin/postgresql-16-setup initdb
+else
+  echo "พบ data directory แล้ว ข้าม initdb"
+fi
+
+step "enable + start postgresql-16"
+systemctl enable postgresql-16
+systemctl start postgresql-16
+systemctl --no-pager status postgresql-16.service | head -8
+psql --version
+
+# =====================================================================
+# 2) Zabbix
+# =====================================================================
+step "เพิ่ม repo Zabbix 6.4 และ clear cache"
+rpm -Uvh "$ZBX_REPO_URL" || true   # rpm คืน error ถ้าติดตั้งอยู่แล้ว
+dnf clean all
+
+step "ติดตั้งแพ็กเกจ Zabbix"
+dnf install -y zabbix-server-pgsql zabbix-web-pgsql zabbix-nginx-conf \
+  zabbix-sql-scripts zabbix-selinux-policy zabbix-agent
+
+step "สร้าง user และ database zabbix บน PostgreSQL"
+if ! sudo -u postgres psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='zabbix'" | grep -q 1; then
+  # ส่งรหัสผ่านผ่านตัวแปร psql เพื่อไม่ให้ติดปัญหาอักขระพิเศษ
+  sudo -u postgres psql -v pw="$ZBX_DB_PASS" -f - <<'SQL'
+CREATE ROLE zabbix LOGIN PASSWORD :'pw';
+SQL
+else
+  echo "มี role zabbix อยู่แล้ว ข้าม"
+fi
+if ! sudo -u postgres psql -tAc "SELECT 1 FROM pg_database WHERE datname='zabbix'" | grep -q 1; then
+  sudo -u postgres createdb -O zabbix zabbix
+  step "Import schema (ใช้เวลาสักครู่)"
+  zcat /usr/share/zabbix-sql-scripts/postgresql/server.sql.gz | sudo -u zabbix psql zabbix
+else
+  echo "มี database zabbix อยู่แล้ว ข้ามการสร้างและ import (กันข้อมูลซ้ำ)"
+fi
+
+step "ตั้ง DBPassword ใน /etc/zabbix/zabbix_server.conf"
+sed -i '/^DBPassword=/d' /etc/zabbix/zabbix_server.conf
+printf 'DBPassword=%s\n' "$ZBX_DB_PASS" >> /etc/zabbix/zabbix_server.conf
+
+# =====================================================================
+# 3) Nginx: Zabbix ใช้พอร์ต 80, nginx default ย้ายไป 8080
+# =====================================================================
+step "แก้ /etc/nginx/conf.d/zabbix.conf (listen 80, server_name)"
+ZCONF=/etc/nginx/conf.d/zabbix.conf
+cp -n "$ZCONF" "$ZCONF.orig"
+sed -i -E "s/^[[:space:]]*#?[[:space:]]*listen[[:space:]]+[0-9]+;/        listen          80;/" "$ZCONF"
+sed -i -E "s/^[[:space:]]*#?[[:space:]]*server_name[[:space:]]+[^;]+;/        server_name     ${ZBX_SERVER_NAME};/" "$ZCONF"
+grep -nE '^\s*(listen|server_name)' "$ZCONF"
+
+step "ย้าย nginx default ไปพอร์ต 8080 (/etc/nginx/nginx.conf)"
+cp -n /etc/nginx/nginx.conf /etc/nginx/nginx.conf.orig
+sed -i -E 's/^([[:space:]]*listen[[:space:]]+)80 default_server;/\18080 default_server;/' /etc/nginx/nginx.conf
+sed -i -E 's/^([[:space:]]*listen[[:space:]]+\[::\]:)80 default_server;/\18080 default_server;/' /etc/nginx/nginx.conf
+grep -nE '^\s*listen' /etc/nginx/nginx.conf
+
+# SELinux: อนุญาตให้ nginx ใช้พอร์ต 8080 (ส่วนที่คู่มืออ้างถึง) และให้ PHP ต่อ DB ผ่าน TCP
+if command -v getenforce >/dev/null && [[ "$(getenforce)" == "Enforcing" ]]; then
+  step "ตั้งค่า SELinux"
+  dnf install -y policycoreutils-python-utils
+  if ! semanage port -l | grep -E '^http_port_t' | grep -qw 8080; then
+    semanage port -a -t http_port_t -p tcp 8080 2>/dev/null || semanage port -m -t http_port_t -p tcp 8080
+  fi
+  setsebool -P httpd_can_network_connect_db on
+fi
+
+# =====================================================================
+# 4) Firewall
+# =====================================================================
+if systemctl is-active --quiet firewalld; then
+  step "เปิดพอร์ตบน firewalld"
+  firewall-cmd --add-service={http,https} --permanent
+  firewall-cmd --add-port={10051/tcp,10050/tcp} --permanent
+  firewall-cmd --reload
+  firewall-cmd --list-services
+  firewall-cmd --list-ports
+else
+  echo "firewalld ไม่ได้ทำงาน ข้ามการเปิดพอร์ต (ตรวจเองถ้ามี firewall อื่น)"
+fi
+
+# =====================================================================
+# 5) (ถ้ามีไฟล์แล้ว) ตั้งรหัสผ่านใน zabbix.conf.php ให้ตรงกับ DB
+#    ปกติไฟล์นี้จะถูกสร้างตอนจบ wizard ในเว็บ ดังนั้นตอนนี้มักยังไม่มี
+# =====================================================================
+WEBCONF=/etc/zabbix/web/zabbix.conf.php
+if [[ -f "$WEBCONF" ]]; then
+  step "อัปเดตรหัสผ่านใน $WEBCONF"
+  # escape \ และ ' สำหรับสตริง PHP แล้วส่งผ่าน ENVIRON ให้ awk (ไม่ผ่านการตีความของ sed)
+  PHP_PW=${ZBX_DB_PASS//\\/\\\\}
+  PHP_PW=${PHP_PW//\'/\\\'}
+  PHP_PW="$PHP_PW" awk '
+    /^\$DB\[.PASSWORD.\]/ { print "$DB[\047PASSWORD\047]     = \047" ENVIRON["PHP_PW"] "\047;"; next }
+    { print }' "$WEBCONF" > "$WEBCONF.tmp"
+  cat "$WEBCONF.tmp" > "$WEBCONF" && rm -f "$WEBCONF.tmp"
+fi
+
+# =====================================================================
+# 6) Restart + enable
+# =====================================================================
+step "restart และ enable service"
+systemctl restart zabbix-server zabbix-agent nginx php-fpm
+systemctl enable zabbix-server zabbix-agent nginx php-fpm
+systemctl --no-pager is-active zabbix-server zabbix-agent nginx php-fpm postgresql-16
+
+IP=$(hostname -I 2>/dev/null | awk '{print $1}')
+cat <<EOF
+
+================ เสร็จส่วนติดตั้ง ================
+เปิดเบราว์เซอร์ไปที่ http://${IP:-<IP เซิร์ฟเวอร์>}/ แล้วทำตาม wizard:
+  1. Welcome -> Next step
+  2. Check of pre-requisites -> ตรวจว่า OK ทั้งหมด -> Next step
+  3. Configure DB connection: PostgreSQL / localhost / port 0 / database zabbix /
+     user zabbix / password = ค่าที่คุณตั้งใน ZBX_DB_PASS
+  4. Settings: ตั้งชื่อ server และ Time zone = Asia/Bangkok
+  5. Pre-installation summary -> Next step -> Finish
+  6. Login ครั้งแรก: Admin / zabbix  (เปลี่ยนรหัสผ่านทันที!)
+==================================================
+EOF
+</script>
+<script type="text/plain" id="ws-src">#!/usr/bin/env bash
+# =====================================================================
+# ติดตั้ง Wazuh แบบ all-in-one (Manager + Indexer + Dashboard) บนเครื่องเดียว
+# ใช้ตัวติดตั้งทางการของ Wazuh (Installation Assistant) เวอร์ชัน 4.14
+# ทดสอบแนวคิดสำหรับ Oracle Linux 8 / RHEL 8 / Ubuntu
+#
+# วิธีใช้ (รันด้วย root หรือ sudo):
+#   sudo bash install-wazuh.sh
+#
+# ตัวเลือก (ตั้งผ่านตัวแปรสภาพแวดล้อม):
+#   WAZUH_VERSION=4.14      เปลี่ยนสายเวอร์ชัน (ค่าเริ่มต้น 4.14)
+#   WAZUH_IGNORE_CHECK=1    ข้ามการตรวจ OS ของตัวติดตั้ง (ใช้กับ Oracle Linux)
+#                           ใส่ -E เมื่อใช้ sudo:  sudo -E bash install-wazuh.sh
+#   SKIP_RESOURCE_CHECK=1   ข้ามการเช็ก CPU/RAM/ดิสก์ (ไม่แนะนำ)
+# =====================================================================
+set -euo pipefail
+
+WAZUH_VERSION="${WAZUH_VERSION:-4.14}"
+WORKDIR="${WORKDIR:-/root/wazuh-install}"
+step() { printf '\n==> %s\n' "$*"; }
+warn() { printf '!! %s\n' "$*" >&2; }
+
+[[ $EUID -eq 0 ]] || { echo "ต้องรันด้วย root หรือ sudo"; exit 1; }
+
+. /etc/os-release
+echo "ระบบ: ${PRETTY_NAME:-unknown}  สถาปัตยกรรม: $(uname -m)"
+
+case "$(uname -m)" in
+  x86_64|aarch64) ;;
+  *) echo "ต้องเป็น 64-bit (x86_64 หรือ aarch64)"; exit 1 ;;
+esac
+
+# ---------- ตรวจทรัพยากรขั้นต่ำ (1-25 agents: 4 vCPU, 8 GiB RAM, 50 GB) ----------
+if [[ "${SKIP_RESOURCE_CHECK:-0}" != "1" ]]; then
+  step "ตรวจทรัพยากรเครื่อง"
+  CPUS=$(nproc)
+  MEM_GB=$(awk '/MemTotal/ {printf "%d", $2/1024/1024 + 0.5}' /proc/meminfo)
+  FREE_GB=$(df -BG --output=avail /var 2>/dev/null | tail -1 | tr -dc '0-9')
+  echo "CPU: ${CPUS} คอร์ | RAM: ~${MEM_GB} GiB | ที่ว่างบน /var: ${FREE_GB:-?} GB"
+  FAIL=0
+  (( CPUS >= 4 ))   || { warn "CPU น้อยกว่า 4 คอร์"; FAIL=1; }
+  (( MEM_GB >= 8 )) || { warn "RAM น้อยกว่า 8 GiB (Indexer อาจไม่ขึ้น)"; FAIL=1; }
+  [[ -z "${FREE_GB:-}" ]] || (( FREE_GB >= 50 )) || { warn "พื้นที่ว่างน้อยกว่า 50 GB"; FAIL=1; }
+  if (( FAIL )); then
+    warn "ทรัพยากรไม่ถึงเกณฑ์ที่ Wazuh แนะนำ  (ตั้ง SKIP_RESOURCE_CHECK=1 เพื่อฝืนทำต่อ)"
+    exit 1
+  fi
+fi
+
+# ---------- เครื่องมือที่จำเป็น ----------
+step "ตรวจ/ติดตั้ง curl และ tar"
+if command -v dnf >/dev/null;   then dnf install -y curl tar
+elif command -v yum >/dev/null; then yum install -y curl tar
+elif command -v apt-get >/dev/null; then apt-get update -y && apt-get install -y curl tar
+else echo "ไม่พบตัวจัดการแพ็กเกจที่รองรับ"; exit 1; fi
+
+# ---------- ดาวน์โหลดตัวติดตั้งทางการ ----------
+mkdir -p "$WORKDIR"; cd "$WORKDIR"
+step "ดาวน์โหลด wazuh-install.sh (สาย ${WAZUH_VERSION})"
+curl -fsSL -o wazuh-install.sh "https://packages.wazuh.com/${WAZUH_VERSION}/wazuh-install.sh"
+bash -n wazuh-install.sh   # ตรวจว่าไฟล์ที่ได้เป็นสคริปต์สมบูรณ์
+
+# ---------- เปิดพอร์ตบน firewalld (ถ้าทำงานอยู่) ----------
+# 443 = Dashboard, 1514 = agent events, 1515 = agent enrollment, 55000 = Wazuh API
+if systemctl is-active --quiet firewalld 2>/dev/null; then
+  step "เปิดพอร์ต Wazuh บน firewalld"
+  firewall-cmd --permanent --add-port={443/tcp,1514/tcp,1515/tcp,55000/tcp}
+  firewall-cmd --reload
+else
+  echo "firewalld ไม่ได้ทำงาน ข้ามการเปิดพอร์ต (ถ้ามี firewall อื่น ให้เปิด 443, 1514, 1515, 55000 เอง)"
+fi
+
+# ---------- ติดตั้ง ----------
+ARGS=(-a)
+if [[ "${WAZUH_IGNORE_CHECK:-0}" == "1" ]]; then
+  ARGS+=(-i)
+  warn "ข้ามการตรวจ OS ของ Wazuh (-i): Oracle Linux ไม่อยู่ในรายการ OS ที่ Wazuh รองรับอย่างเป็นทางการ"
+fi
+
+step "เริ่มติดตั้ง all-in-one (ใช้เวลาประมาณ 10-20 นาที)"
+echo "คำสั่ง: bash wazuh-install.sh ${ARGS[*]}"
+set +e
+bash ./wazuh-install.sh "${ARGS[@]}" 2>&1 | tee "$WORKDIR/install.log"
+RC=${PIPESTATUS[0]}
+set -e
+
+if (( RC != 0 )); then
+  echo
+  warn "ติดตั้งไม่สำเร็จ (exit $RC)  ดูรายละเอียดที่ $WORKDIR/install.log และ /var/log/wazuh-install.log"
+  if grep -qi "not.*supported\|unsupported\|operating system" "$WORKDIR/install.log"; then
+    warn "ตัวติดตั้งปฏิเสธ OS นี้ ลองใหม่ด้วย:  sudo WAZUH_IGNORE_CHECK=1 bash install-wazuh.sh"
+  fi
+  exit "$RC"
+fi
+
+IP=$(hostname -I 2>/dev/null | awk '{print $1}')
+cat <<EOF
+
+================ ติดตั้ง Wazuh เสร็จ ================
+เปิดเบราว์เซอร์ไปที่  https://${IP:-<IP เครื่อง>}/   (ใบรับรองเป็น self-signed จะมีคำเตือน กด Advanced แล้วไปต่อ)
+username/password ของ admin ถูกพิมพ์ไว้ในสรุปด้านบนของตัวติดตั้งแล้ว  ให้จดเก็บไว้
+ดูรหัสผ่านย้อนหลัง (รันในโฟลเดอร์ $WORKDIR):
+  sudo tar -O -xvf wazuh-install-files.tar wazuh-install-files/wazuh-passwords.txt
+
+ตรวจสถานะบริการ:
+  systemctl status wazuh-manager wazuh-indexer wazuh-dashboard
+=====================================================
+EOF
+</script>
+<script>
+(function () {
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var ipEl = $('#ip'), userEl = $('#user');
+
+  /* Every step: where it runs, a title, an optional note, command lines ({IP} / {USER} are filled live), optional expected output. */
+  var DATA = {
+    prep: [
+      { where: 'lin', title: 'หาชื่อ connection ของการ์ดเครือข่าย', cmds: ["CON=$(nmcli -t -f NAME,DEVICE con show --active | grep ':ens192' | cut -d: -f1)"] },
+      { where: 'lin', title: 'ดูว่าได้ชื่ออะไร', note: 'ต้องมีข้อความขึ้นมา ถ้าว่างเปล่าให้หยุดก่อน', cmds: ['echo "$CON"'] },
+      { where: 'lin', title: 'ล็อก IP เป็นค่าตายตัว', note: 'กัน IP เปลี่ยนเองจาก DHCP ซึ่งทำให้ agent ทุกตัวหลุด ค่า gateway 10.10.10.1 ปรับตามเครือข่ายของคุณ', cmds: ['sudo nmcli con mod "$CON" ipv4.method manual ipv4.addresses {IP}/24 ipv4.gateway 10.10.10.1 ipv4.dns "10.10.10.1 8.8.8.8"'] },
+      { where: 'lin', title: 'เริ่มใช้ค่าใหม่', cmds: ['sudo nmcli con up "$CON"'] },
+      { where: 'lin', title: 'ตรวจผล', cmds: ['ip a | grep "inet "'], expect: 'ต้องเห็น {IP}/24 และไม่มีคำว่า dynamic' }
+    ],
+    send: [
+      { where: 'win', title: 'เปิด Command Prompt', note: 'กด Start พิมพ์ cmd แล้วกด Enter (ไม่ต้องเปิดแบบ Administrator)', cmds: [] },
+      { where: 'win', title: 'ไปที่โฟลเดอร์ Downloads', cmds: ['cd %USERPROFILE%\\Downloads'] },
+      { where: 'win', title: 'ส่งสคริปต์ Zabbix', note: 'ครั้งแรกจะถามว่า continue connecting ให้พิมพ์ yes แล้วใส่รหัสผ่านของผู้ใช้ (ตอนพิมพ์จะไม่เห็นตัวอักษร เป็นเรื่องปกติ)', cmds: ['scp -o StrictHostKeyChecking=accept-new install-zabbix.sh {USER}@{IP}:/tmp/'], expect: 'สำเร็จเมื่อขึ้น 100%' },
+      { where: 'win', title: 'ส่งสคริปต์ Wazuh', cmds: ['scp -o StrictHostKeyChecking=accept-new install-wazuh.sh {USER}@{IP}:/tmp/'] },
+      { where: 'lin', title: 'ตรวจว่าไฟล์ไปถึงแล้ว (บนเครื่อง Linux)', cmds: ['ls -l /tmp/install-zabbix.sh /tmp/install-wazuh.sh'], expect: 'ต้องเห็นทั้งสองไฟล์ ขนาดไม่เป็นศูนย์' }
+    ],
+    zabbix: [
+      { where: 'lin', title: 'ถ้าเคยลง Zabbix agent2 ไว้ ให้หยุดและเอาออกก่อน', note: 'ตัวติดตั้งนี้ลง zabbix-agent ซึ่งใช้พอร์ต 10050 เหมือนกัน ถ้าไม่เคยลง agent2 ข้ามสองบรรทัดนี้ได้', cmds: ['sudo systemctl disable --now zabbix-agent2', 'sudo dnf remove -y zabbix-agent2'] },
+      { where: 'lin', title: 'รันตัวติดตั้ง', note: 'จะถามให้ตั้งรหัสผ่านฐานข้อมูล ขั้นต่ำ 10 ตัวอักษร พิมพ์สองครั้ง (ไม่แสดงบนจอ) ตั้งเองและจดไว้ อย่าใช้รหัสที่เคยโชว์ในภาพหน้าจอ', cmds: ['sudo bash /tmp/install-zabbix.sh'], expect: 'จบด้วยกรอบ "เสร็จส่วนติดตั้ง"' },
+      { where: 'win', title: 'เปิดเว็บ Zabbix ที่เครื่องคุณ', note: 'ทำ wizard: Next step สองครั้ง จากนั้นใส่ DB เป็น PostgreSQL / localhost / พอร์ต 0 / ฐานข้อมูล zabbix / ผู้ใช้ zabbix / รหัสผ่านที่ตั้งไว้ ตั้ง Time zone เป็น Asia/Bangkok แล้ว Finish', cmds: ['http://{IP}/'], noprompt: true },
+      { where: 'win', title: 'เข้าสู่ระบบครั้งแรก', note: 'ผู้ใช้ Admin รหัสผ่าน zabbix แล้วเปลี่ยนรหัสผ่านทันทีที่ Users > Admin', cmds: [] }
+    ],
+    wazuh: [
+      { where: 'lin', title: 'รันตัวติดตั้ง', note: 'Oracle Linux ไม่อยู่ในรายการ OS ที่ Wazuh รองรับอย่างเป็นทางการ จึงใส่ WAZUH_IGNORE_CHECK=1 เพื่อให้ตัวติดตั้งทำงานต่อ', cmds: ['sudo WAZUH_IGNORE_CHECK=1 bash /tmp/install-wazuh.sh'], expect: 'จบด้วยข้อความ Installation finished พร้อมรหัสผ่านของ admin จดเก็บไว้ทันที' },
+      { where: 'win', title: 'เปิดเว็บ Wazuh ที่เครื่องคุณ', note: 'ใบรับรองเป็น self-signed จะมีคำเตือน กด Advanced แล้วไปต่อ ผู้ใช้ admin และรหัสผ่านจากสรุปของตัวติดตั้ง', cmds: ['https://{IP}/'], noprompt: true },
+      { where: 'lin', title: 'ถ้าต้องดูรหัสผ่านย้อนหลัง', note: 'สองบรรทัดนี้ต้องรันต่อกันตามลำดับ', cmds: ['sudo -i', 'cd /root/wazuh-install && tar -O -xvf wazuh-install-files.tar wazuh-install-files/wazuh-passwords.txt'] }
+    ]
+  };
+
+  function fill(s) { return s.replace(/\{IP\}/g, ipEl.value.trim() || '10.10.10.129').replace(/\{USER\}/g, userEl.value.trim() || 'hr'); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  function copyText(text, btn) {
+    function done() { btn.dataset.done = '1'; var old = btn.dataset.label; btn.textContent = 'คัดลอกแล้ว'; setTimeout(function () { btn.textContent = old; delete btn.dataset.done; }, 1400); }
+    function fallback() {
+      var ta = el('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) { btn.textContent = 'กดค้างเพื่อเลือก'; }
+      document.body.removeChild(ta);
+    }
+    try { navigator.clipboard.writeText(text).then(done, fallback); } catch (e) { fallback(); }
+  }
+
+  function render() {
+    document.querySelectorAll('[data-steps]').forEach(function (ol) {
+      var steps = DATA[ol.dataset.steps]; ol.textContent = '';
+      steps.forEach(function (s) {
+        var li = el('li'), body = el('div', 'step-body');
+        body.appendChild(el('span', 'where ' + s.where, s.where === 'win' ? 'ที่เครื่อง Windows' : 'ที่เครื่อง Linux'));
+        body.appendChild(el('p', 'step-title', s.title));
+        if (s.note) body.appendChild(el('p', 'step-note', s.note));
+        if (s.cmds.length) {
+          var box = el('div', 'cmds');
+          s.cmds.forEach(function (c) {
+            var text = fill(c), row = el('div', 'cmd');
+            row.appendChild(el('span', 'ps', s.noprompt ? '↗' : (s.where === 'win' ? '>' : '$')));
+            row.appendChild(el('code', null, text));
+            var b = el('button', null, 'คัดลอก'); b.type = 'button'; b.dataset.label = 'คัดลอก';
+            b.setAttribute('aria-label', 'คัดลอกคำสั่ง ' + text);
+            b.addEventListener('click', function () { copyText(text, b); });
+            row.appendChild(b); box.appendChild(row);
+          });
+          body.appendChild(box);
+        }
+        if (s.expect) body.appendChild(el('p', 'expect', 'ผลที่ควรเห็น: ' + fill(s.expect)));
+        li.appendChild(body); ol.appendChild(li);
+      });
+    });
+  }
+
+  ['zs', 'ws'].forEach(function (k) {
+    var src = $('#' + k + '-src').textContent.replace(/^\n/, '');
+    $('#' + k + '-view').textContent = src;
+    var b = $('[data-copy-script="' + k + '"]'); b.dataset.label = b.textContent;
+    b.addEventListener('click', function () { copyText(src, b); });
+  });
+
+  ipEl.addEventListener('input', render); userEl.addEventListener('input', render);
+  render();
+})();
+</script>
+</body>
+</html>
