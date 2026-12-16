@@ -127,9 +127,15 @@
     <ol class="steps" data-steps="prep"></ol>
   </section>
 
+  <section id="download">
+    <h2>รับไฟล์สคริปต์ วิธี A: ดาวน์โหลดตรงจาก GitHub</h2>
+    <p class="sub">แนะนำ ใช้ได้เมื่อเครื่อง Linux ออกอินเทอร์เน็ตได้ ทำที่ console ของเครื่อง Linux ไม่ต้องใช้เครื่อง Windows</p>
+    <ol class="steps" data-steps="download"></ol>
+  </section>
+
   <section id="send">
-    <h2>ส่งไฟล์สคริปต์เข้าเครื่อง</h2>
-    <p class="sub">ทำที่เครื่อง Windows ไฟล์ต้องอยู่ในโฟลเดอร์ Downloads (ดาวน์โหลดสคริปต์จาก repo หรือคัดลอกจากส่วนสคริปต์ด้านล่างไปบันทึกเป็นไฟล์)</p>
+    <h2>รับไฟล์สคริปต์ วิธี B: ส่งจาก Windows ด้วย scp</h2>
+    <p class="sub">ใช้เมื่อเครื่อง Linux ออกอินเทอร์เน็ตไม่ได้ ทำที่เครื่อง Windows ไฟล์ต้องอยู่ในโฟลเดอร์ Downloads (ดาวน์โหลดสคริปต์จาก repo หรือคัดลอกจากส่วนสคริปต์ด้านล่างไปบันทึกเป็นไฟล์)</p>
     <ol class="steps" data-steps="send"></ol>
   </section>
 
@@ -147,7 +153,7 @@
 
   <section id="scripts">
     <h2>ตัวสคริปต์</h2>
-    <p class="sub">เปิดดูหรือคัดลอกทั้งไฟล์ได้ที่นี่ ถ้าใช้เครื่องที่ต่อเน็ตได้ ดาวน์โหลดจาก GitHub ก็ได้เช่นกัน</p>
+    <p class="sub">เปิดดูหรือคัดลอกทั้งไฟล์ได้ที่นี่ ไฟล์ชุดเดียวกับที่อยู่ใน GitHub (oxrex56-art/bdokit โฟลเดอร์ monitoring-install)</p>
     <details>
       <summary>install-zabbix.sh <span style="font-weight:400;color:var(--muted);font-size:.85rem">175 บรรทัด</span></summary>
       <div class="script-tools"><button data-copy-script="zs">คัดลอกทั้งไฟล์</button><span>วางลงไฟล์ด้วย nano แล้วบันทึกเป็น install-zabbix.sh</span></div>
@@ -473,6 +479,12 @@ EOF
       { where: 'lin', title: 'ล็อก IP เป็นค่าตายตัว', note: 'กัน IP เปลี่ยนเองจาก DHCP ซึ่งทำให้ agent ทุกตัวหลุด ค่า gateway 10.10.10.1 ปรับตามเครือข่ายของคุณ', cmds: ['sudo nmcli con mod "$CON" ipv4.method manual ipv4.addresses {IP}/24 ipv4.gateway 10.10.10.1 ipv4.dns "10.10.10.1 8.8.8.8"'] },
       { where: 'lin', title: 'เริ่มใช้ค่าใหม่', cmds: ['sudo nmcli con up "$CON"'] },
       { where: 'lin', title: 'ตรวจผล', cmds: ['ip a | grep "inet "'], expect: 'ต้องเห็น {IP}/24 และไม่มีคำว่า dynamic' }
+    ],
+    download: [
+      { where: 'lin', title: 'ไปที่โฟลเดอร์ /tmp', cmds: ['cd /tmp'] },
+      { where: 'lin', title: 'ดาวน์โหลดสคริปต์ Zabbix', cmds: ['curl -fsSLO https://raw.githubusercontent.com/oxrex56-art/bdokit/main/monitoring-install/install-zabbix.sh'] },
+      { where: 'lin', title: 'ดาวน์โหลดสคริปต์ Wazuh', cmds: ['curl -fsSLO https://raw.githubusercontent.com/oxrex56-art/bdokit/main/monitoring-install/install-wazuh.sh'] },
+      { where: 'lin', title: 'ตรวจว่าได้ไฟล์ครบ', cmds: ['ls -l /tmp/install-zabbix.sh /tmp/install-wazuh.sh'], expect: 'ต้องเห็นทั้งสองไฟล์ ขนาดไม่เป็นศูนย์ จากนั้นข้ามวิธี B ไปที่ขั้นติดตั้งได้เลย' }
     ],
     send: [
       { where: 'win', title: 'เปิด Command Prompt', note: 'กด Start พิมพ์ cmd แล้วกด Enter (ไม่ต้องเปิดแบบ Administrator)', cmds: [] },
