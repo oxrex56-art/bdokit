@@ -119,30 +119,95 @@ Type y and press Enter to upgrade, or just press Enter to cancel." \
   [[ "$a" =~ ^[Yy] ]] || { echo "$(t "Nothing changed." "ยกเลิก ไม่ได้แก้อะไร")"; exit 0; }
 fi
 
-# ---------- รหัสผ่านฐานข้อมูล (เฉพาะติดตั้งใหม่ / ติดตั้งซ้ำ) ----------
+# =====================================================================
+# คำถามทั้งหมดอยู่ตรงนี้ (กด Enter ได้ทุกข้อ) จากนั้นสคริปต์ทำเองจนจบ
+# =====================================================================
+DB_PW_FILE=/root/zabbix-db-password.txt
+ZBX_ADMIN_NEW="${ZBX_ADMIN_NEW:-}"
+LOCK_IP="${LOCK_IP:-}"
 if [[ $MODE == install && -z "${ZBX_DB_PASS:-}" ]]; then
-  [[ -t 0 ]] || die "Set ZBX_DB_PASS first (no terminal to ask on)" "ตั้งค่า ZBX_DB_PASS ก่อน (ไม่มีหน้าจอให้ถาม)"
-  explain \
-"Database password: make up a NEW password now (it is not your root password).
-- The script uses it to create the Zabbix database.
-- You type it again later in the web setup, step \"Configure DB connection\",
-  in the Password box. Write it down.
-- At least 10 characters. Nothing appears on screen while you type; that is normal.
-- If Zabbix was installed here before, this becomes the database's new password." \
-"รหัสผ่านฐานข้อมูล: ให้ตั้งรหัสใหม่ขึ้นมาเองตอนนี้ (ไม่ใช่รหัส root ของเครื่อง)
-- สคริปต์ใช้รหัสนี้สร้างฐานข้อมูลของ Zabbix
-- ต้องใส่รหัสนี้อีกครั้งตอนตั้งค่าในหน้าเว็บ ขั้น \"Configure DB connection\"
-  ช่อง Password จดเก็บไว้
-- ยาวอย่างน้อย 10 ตัวอักษร ตอนพิมพ์จะไม่เห็นตัวอักษรขึ้นบนจอ เป็นเรื่องปกติ
-- ถ้าเครื่องนี้เคยลง Zabbix มาก่อน รหัสนี้จะกลายเป็นรหัสใหม่ของฐานข้อมูล"
-  while true; do
-    read -rsp "$(t "Database password: " "รหัสผ่านฐานข้อมูล: ")" ZBX_DB_PASS; echo
-    read -rsp "$(t "Type it again: " "พิมพ์ซ้ำอีกครั้ง: ")" _PW2; echo
-    if [[ "$ZBX_DB_PASS" != "$_PW2" ]]; then warn "Passwords do not match, try again" "รหัสสองครั้งไม่ตรงกัน ลองใหม่"
-    elif (( ${#ZBX_DB_PASS} < 10 )); then warn "Too short (min 10 characters), try again" "สั้นเกินไป (อย่างน้อย 10 ตัว) ลองใหม่"
-    else break; fi
-  done
-  unset _PW2
+  if [[ -t 0 ]]; then
+    explain \
+"1/3 Database password (only Zabbix itself uses it; you never type it in the web page).
+- Just press Enter: the script makes a strong password and saves it in
+  $DB_PW_FILE (only root can read it). Recommended.
+- Or type your own: at least 10 characters, then type it again.
+- Nothing appears on screen while you type; that is normal." \
+"1/3 รหัสผ่านฐานข้อมูล (Zabbix ใช้เอง ไม่ต้องใส่ในหน้าเว็บแล้ว)
+- กด Enter เฉยๆ: สคริปต์จะสร้างรหัสที่ปลอดภัยให้ และเก็บไว้ที่
+  $DB_PW_FILE (เฉพาะ root เปิดอ่านได้) แนะนำวิธีนี้
+- หรือพิมพ์รหัสเอง: อย่างน้อย 10 ตัว แล้วพิมพ์ซ้ำอีกครั้ง
+- ตอนพิมพ์จะไม่เห็นตัวอักษรขึ้นบนจอ เป็นเรื่องปกติ"
+    while true; do
+      ZBX_DB_PASS=""; read -rsp "$(t "Database password (Enter = make one for me): " "รหัสผ่านฐานข้อมูล (Enter = สร้างให้อัตโนมัติ): ")" ZBX_DB_PASS || true; echo
+      [[ -z "$ZBX_DB_PASS" ]] && break
+      read -rsp "$(t "Type it again: " "พิมพ์ซ้ำอีกครั้ง: ")" _PW2 || true; echo
+      if [[ "$ZBX_DB_PASS" != "$_PW2" ]]; then warn "Passwords do not match, try again" "รหัสสองครั้งไม่ตรงกัน ลองใหม่"
+      elif (( ${#ZBX_DB_PASS} < 10 )); then warn "Too short (min 10 characters), try again" "สั้นเกินไป (อย่างน้อย 10 ตัว) ลองใหม่"
+      else break; fi
+    done
+    unset _PW2
+  fi
+  if [[ -z "${ZBX_DB_PASS:-}" ]]; then
+    ZBX_DB_PASS="$(head -c 48 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | cut -c1-24)"
+    ok "Database password created automatically" "สร้างรหัสฐานข้อมูลให้อัตโนมัติแล้ว"
+  fi
+  ( umask 077; printf 'Zabbix database user: zabbix\nPassword: %s\n' "$ZBX_DB_PASS" > "$DB_PW_FILE" )
+
+  if [[ -t 0 && -z "$ZBX_ADMIN_NEW" ]]; then
+    explain \
+"2/3 New password for the Zabbix web page (user name: Admin).
+- A new Zabbix starts with Admin / zabbix, which everyone knows.
+- Type a new password now (at least 8 characters, not too simple),
+  then type it again. You log in with it, and the agent scripts ask for it.
+- Or just press Enter to keep zabbix for now (change it later in the web page)." \
+"2/3 ตั้งรหัสผ่านใหม่ของหน้าเว็บ Zabbix (ชื่อผู้ใช้ Admin)
+- Zabbix ที่ลงใหม่จะใช้ Admin / zabbix ซึ่งใครๆ ก็รู้
+- พิมพ์รหัสใหม่ตอนนี้ (อย่างน้อย 8 ตัว ไม่ง่ายเกินไป) แล้วพิมพ์ซ้ำ
+  ใช้รหัสนี้ล็อกอินเว็บ และสคริปต์ลง agent จะถามรหัสนี้
+- หรือกด Enter เพื่อใช้ zabbix ไปก่อน (เปลี่ยนทีหลังในหน้าเว็บได้)"
+    while true; do
+      ZBX_ADMIN_NEW=""; read -rsp "$(t "New Admin password (Enter = keep zabbix): " "รหัส Admin ใหม่ (Enter = ใช้ zabbix ไปก่อน): ")" ZBX_ADMIN_NEW || true; echo
+      [[ -z "$ZBX_ADMIN_NEW" ]] && break
+      read -rsp "$(t "Type it again: " "พิมพ์ซ้ำอีกครั้ง: ")" _PW2 || true; echo
+      if [[ "$ZBX_ADMIN_NEW" != "$_PW2" ]]; then warn "Passwords do not match, try again" "รหัสสองครั้งไม่ตรงกัน ลองใหม่"
+      elif (( ${#ZBX_ADMIN_NEW} < 8 )); then warn "Too short (min 8 characters), try again" "สั้นเกินไป (อย่างน้อย 8 ตัว) ลองใหม่"
+      elif [[ "${ZBX_ADMIN_NEW,,}" == *zabbix* || "${ZBX_ADMIN_NEW,,}" == *admin* ]]; then warn "Must not contain 'zabbix' or 'admin', try again" "ห้ามมีคำว่า zabbix หรือ admin ลองใหม่"
+      else break; fi
+    done
+    unset _PW2
+  fi
+fi
+
+# ล็อก IP: เครื่อง server ที่ IP เปลี่ยนเองคือสาเหตุอันดับหนึ่งที่ agent หลุด
+NM_CON=""; NM_DEV=""
+if command -v nmcli >/dev/null 2>&1; then
+  NM_DEV=$(ip -4 route show default 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="dev"){print $(i+1); exit}}')
+  [[ -n "$NM_DEV" ]] && NM_CON=$(nmcli -t -f NAME,DEVICE con show --active | awk -F: -v d="$NM_DEV" '$NF==d{sub(":" d "$",""); print; exit}')
+  if [[ -n "$NM_CON" && "$(nmcli -g ipv4.method con show "$NM_CON" 2>/dev/null)" == auto ]]; then
+    if [[ -z "$LOCK_IP" && -t 0 ]]; then
+      explain \
+"3/3 Keep this server on IP ${MY_IP} for good?
+- Right now the IP comes from DHCP and can change after a restart;
+  then every agent loses the server.
+- Press Enter (= yes) to fix it to ${MY_IP}. Type n to leave it as it is." \
+"3/3 ล็อก IP ของ server นี้ไว้ที่ ${MY_IP} ถาวรไหม?
+- ตอนนี้ IP มาจาก DHCP อาจเปลี่ยนเลขได้หลังรีสตาร์ท แล้ว agent ทุกตัวจะหา server ไม่เจอ
+- กด Enter (= ใช่) เพื่อล็อกไว้ที่ ${MY_IP} หรือพิมพ์ n ถ้าไม่ต้องการ"
+      a=""; read -r -p "$(t "Lock IP ${MY_IP}? [Y/n] " "ล็อก IP ${MY_IP} ไหม? [Y/n] ")" a || true
+      [[ "$a" =~ ^[Nn] ]] && LOCK_IP=no || LOCK_IP=yes
+    fi
+  else
+    LOCK_IP=no
+  fi
+fi
+echo
+ok "No more questions. The rest runs by itself (about 5-10 minutes)." "ไม่มีคำถามเพิ่มแล้ว ที่เหลือสคริปต์ทำเองจนจบ (ประมาณ 5-10 นาที)"
+
+# เช็กอินเทอร์เน็ตก่อนเริ่ม จะได้ไม่ล้มกลางทาง
+if ! curl -sfI --max-time 15 https://repo.zabbix.com/ >/dev/null; then
+  die "Cannot reach repo.zabbix.com. Check the internet/DNS: ping -c 3 8.8.8.8 and cat /etc/resolv.conf" \
+      "ต่อ repo.zabbix.com ไม่ได้ ตรวจอินเทอร์เน็ต/DNS: ping -c 3 8.8.8.8 และ cat /etc/resolv.conf"
 fi
 
 step "Machine" "ข้อมูลเครื่อง"
@@ -259,13 +324,15 @@ sed -i -E 's/^([[:space:]]*listen[[:space:]]+)80 default_server;/\18080 default_
 sed -i -E 's/^([[:space:]]*listen[[:space:]]+\[::\]:)80 default_server;/\18080 default_server;/' /etc/nginx/nginx.conf
 nginx -t
 
-if command -v getenforce >/dev/null && [[ "$(getenforce)" == "Enforcing" ]]; then
+if command -v selinuxenabled >/dev/null && selinuxenabled; then
   step "SELinux" "ตั้งค่า SELinux"
-  dnf install -y policycoreutils-python-utils
+  dnf install -y policycoreutils-python-utils >/dev/null
   if ! semanage port -l | grep -E '^http_port_t' | grep -qw 8080; then
     semanage port -a -t http_port_t -p tcp 8080 2>/dev/null || semanage port -m -t http_port_t -p tcp 8080
   fi
   setsebool -P httpd_can_network_connect_db on
+  setsebool -P httpd_can_connect_zabbix on 2>/dev/null || true
+  setsebool -P zabbix_can_network on 2>/dev/null || true
 fi
 
 if systemctl is-active --quiet firewalld; then
@@ -275,22 +342,72 @@ if systemctl is-active --quiet firewalld; then
   firewall-cmd --reload
 fi
 
-# ถ้ามีไฟล์ตั้งค่าเว็บแล้ว (เคยทำ wizard) ให้รหัสฐานข้อมูลในไฟล์ตรงกับรหัสใหม่
-WEBCONF=/etc/zabbix/web/zabbix.conf.php
-if [[ $MODE == install && -f "$WEBCONF" ]]; then
-  PHP_PW=${ZBX_DB_PASS//\\/\\\\}
-  PHP_PW=${PHP_PW//\'/\\\'}
-  PHP_PW="$PHP_PW" awk '
-    /^\$DB\[.PASSWORD.\]/ { print "$DB[\047PASSWORD\047]     = \047" ENVIRON["PHP_PW"] "\047;"; next }
-    { print }' "$WEBCONF" > "$WEBCONF.tmp"
-  cat "$WEBCONF.tmp" > "$WEBCONF" && rm -f "$WEBCONF.tmp"
+# PHP time zone (หน้าเว็บใช้ค่านี้)
+PHPPOOL=/etc/php-fpm.d/zabbix.conf
+if [[ -f "$PHPPOOL" ]]; then
+  sed -i '/date\.timezone/d' "$PHPPOOL"
+  echo "php_value[date.timezone] = ${ZBX_TZ:-Asia/Bangkok}" >> "$PHPPOOL"
 fi
-unset ZBX_DB_PASS PHP_PW
+
+PY=/usr/libexec/platform-python; [[ -x $PY ]] || PY=python3
+WEBCONF=/etc/zabbix/web/zabbix.conf.php
+
+if [[ $MODE == install ]]; then
+  # ---------- ทดสอบว่ารหัสฐานข้อมูลใช้ได้จริง (แบบเดียวกับที่เว็บต่อ) ถ้าไม่ได้ให้แก้เอง ----------
+  step "Test the database login" "ทดสอบล็อกอินฐานข้อมูล"
+  db_test() { PGPASSWORD="$ZBX_DB_PASS" psql -h localhost -U zabbix -d zabbix -tAc 'select 1' 2>&1; }
+  if ! out=$(db_test) || [[ "$out" != 1 ]]; then
+    warn "First try failed ($out); fixing PostgreSQL access rules" "ครั้งแรกไม่ผ่าน ($out) กำลังแก้สิทธิ์การเข้าฐานข้อมูล"
+    HBA=$(sudo -u postgres psql -tAc 'show hba_file')
+    cp -n "$HBA" "$HBA.orig"
+    sed -i '/^host[[:space:]]\+zabbix[[:space:]]\+zabbix[[:space:]]/d' "$HBA"
+    sed -i "0,/^[[:space:]]*\(local\|host\)/s//host    zabbix  zabbix  127.0.0.1\/32    scram-sha-256\nhost    zabbix  zabbix  ::1\/128         scram-sha-256\n&/" "$HBA"
+    sudo -u postgres psql -qc "ALTER SYSTEM SET password_encryption = 'scram-sha-256'" >/dev/null
+    systemctl reload postgresql-16
+    sudo -u postgres psql -q -v pw="$ZBX_DB_PASS" -f - <<'SQL'
+SET password_encryption = 'scram-sha-256';
+ALTER ROLE zabbix WITH LOGIN PASSWORD :'pw';
+SQL
+    out=$(db_test) || true
+    [[ "$out" == 1 ]] || die "The database still refuses the password: $out" "ฐานข้อมูลยังไม่รับรหัส: $out"
+  fi
+  ok "Database login works" "ล็อกอินฐานข้อมูลได้"
+
+  # ---------- เขียนไฟล์ตั้งค่าหน้าเว็บเอง แทนการกด wizard ----------
+  step "Web front-end settings (no setup pages to fill in)" "ตั้งค่าหน้าเว็บให้เลย (ไม่ต้องกรอกหน้า setup)"
+  EXAMPLE=$(rpm -ql zabbix-web 2>/dev/null | grep -m1 'zabbix\.conf\.php\.example$' || true)
+  ZPW="$ZBX_DB_PASS" ZNAME="${ZBX_UI_NAME:-Zabbix}" EX="$EXAMPLE" OUT="$WEBCONF" "$PY" - <<'PY'
+import os, re
+pw, name, ex, out = os.environ["ZPW"], os.environ["ZNAME"], os.environ["EX"], os.environ["OUT"]
+q = lambda v: "'" + v.replace("\\", "\\\\").replace("'", "\\'") + "'"
+want = {"TYPE": "'POSTGRESQL'", "SERVER": "'localhost'", "PORT": "'0'", "DATABASE": "'zabbix'",
+        "USER": "'zabbix'", "PASSWORD": q(pw), "SCHEMA": "''", "ENCRYPTION": "false", "VERIFY_HOST": "false"}
+if ex and os.path.isfile(ex):
+    t = open(ex).read()
+    for k, v in want.items():
+        t, n = re.subn(r"^\$DB\['%s'\]\s*=.*?;[ \t]*$" % k, lambda m, k=k, v=v: "$DB['%s'] = %s;" % (k, v), t, flags=re.M)
+        if n == 0:
+            t = t.replace("<?php", "<?php\n$DB['%s'] = %s;" % (k, v), 1)
+    t, n = re.subn(r"^\$ZBX_SERVER_NAME\s*=.*?;[ \t]*$", lambda m: "$ZBX_SERVER_NAME = %s;" % q(name), t, flags=re.M)
+    if n == 0:
+        t += "\n$ZBX_SERVER_NAME = %s;\n" % q(name)
+else:
+    t = "<?php\n" + "".join("$DB['%s'] = %s;\n" % kv for kv in want.items()) + \
+        "$DB['KEY_FILE'] = '';\n$DB['CERT_FILE'] = '';\n$DB['CA_FILE'] = '';\n" \
+        "$DB['CIPHER_LIST'] = '';\n$DB['VAULT'] = '';\n$DB['VAULT_URL'] = '';\n" \
+        "$DB['VAULT_PREFIX'] = '';\n$DB['VAULT_DB_PATH'] = '';\n$DB['VAULT_TOKEN'] = '';\n$DB['VAULT_CERT_FILE'] = '';\n" \
+        "$DB['VAULT_KEY_FILE'] = '';\n$DB['DOUBLE_IEEE754'] = true;\n$ZBX_SERVER_NAME = %s;\n$IMAGE_FORMAT_DEFAULT = IMAGE_FORMAT_PNG;\n" % q(name)
+open(out, "w").write(t)
+PY
+  chown --reference=/etc/zabbix/web "$WEBCONF" 2>/dev/null || true
+  chmod 640 "$WEBCONF"
+  restorecon -F "$WEBCONF" 2>/dev/null || true
+  ok "$WEBCONF written" "เขียน $WEBCONF แล้ว"
+fi
 
 step "Start services" "เริ่มบริการ"
-systemctl enable zabbix-server zabbix-agent nginx php-fpm
-systemctl restart zabbix-server zabbix-agent nginx php-fpm
-systemctl --no-pager is-active zabbix-server zabbix-agent nginx php-fpm postgresql-16 || true
+systemctl enable zabbix-server zabbix-agent nginx php-fpm >/dev/null 2>&1
+systemctl restart php-fpm nginx zabbix-server zabbix-agent
 
 if [[ $MODE == upgrade ]]; then
   step "Waiting for the database upgrade (up to 15 minutes)" "รอ Zabbix อัปเกรดฐานข้อมูล (ไม่เกิน 15 นาที)"
@@ -300,7 +417,108 @@ if [[ $MODE == upgrade ]]; then
     if ! systemctl is-active --quiet zabbix-server; then warn "zabbix-server stopped. See: tail -n 50 $LOGF" "zabbix-server หยุดทำงาน ดู: tail -n 50 $LOGF"; break; fi
     sleep 5
   done
-  grep -E "database upgrade|current database version" "$LOGF" 2>/dev/null | tail -n 3 || true
+fi
+
+# ---------- ผ่าน API: เปลี่ยนรหัส Admin และตั้งให้รับ agent ใหม่อัตโนมัติ ----------
+ADMIN_STATE=default
+if [[ $MODE == install ]]; then
+  step "Admin password and agent auto-registration" "ตั้งรหัส Admin และให้ server รับ agent ใหม่อัตโนมัติ"
+  rc=0
+  ZNEW="$ZBX_ADMIN_NEW" "$PY" - <<'PY' || rc=$?
+import json, os, sys, time, urllib.request
+url = "http://127.0.0.1/api_jsonrpc.php"; tok = None
+def call(m, p):
+    b = {"jsonrpc": "2.0", "method": m, "params": p, "id": 1}; h = {"Content-Type": "application/json-rpc"}
+    if tok: h["Authorization"] = "Bearer " + tok
+    r = json.load(urllib.request.urlopen(urllib.request.Request(url, json.dumps(b).encode(), h), timeout=30))
+    if "error" in r: raise RuntimeError(r["error"].get("data") or r["error"].get("message"))
+    return r["result"]
+for _ in range(45):
+    try: ver = call("apiinfo.version", {}); break
+    except Exception: time.sleep(2)
+else:
+    print("[!] Zabbix API did not answer at %s" % url); sys.exit(1)
+new = os.environ.get("ZNEW", ""); used = None
+for cand in ([new] if new else []) + ["zabbix"]:
+    try: tok = call("user.login", {"username": "Admin", "password": cand}); used = cand; break
+    except RuntimeError: pass
+if not tok:
+    print("[i] Admin password was changed before; kept as it is. Auto-registration skipped (run setup-autoreg.sh)."); sys.exit(4)
+state = 0
+if new and used == "zabbix":
+    uid = call("user.get", {"filter": {"username": "Admin"}, "output": ["userid"]})[0]["userid"]
+    try:
+        call("user.update", {"userid": uid, "passwd": new, "current_passwd": "zabbix"})
+        tok = None; tok = call("user.login", {"username": "Admin", "password": new})
+        print("[OK] Admin password changed")
+    except RuntimeError as e:
+        print("[!] Admin password not changed (%s). It is still: zabbix" % e); state = 5
+        if not tok: tok = call("user.login", {"username": "Admin", "password": "zabbix"})
+elif used == new and new:
+    print("[OK] Admin password already set")
+RULES = [("Linux", "Linux servers", ["Linux by Zabbix agent active", "Linux by Zabbix agent"]),
+         ("Windows", "Windows servers", ["Windows by Zabbix agent active", "Windows by Zabbix agent"])]
+for meta, group, tpls in RULES:
+    name = "Auto-register %s agents" % meta
+    try:
+        if call("action.get", {"filter": {"name": [name]}, "output": ["actionid"]}):
+            print("[OK] %s already exists" % name); continue
+        g = call("hostgroup.get", {"filter": {"name": [group]}, "output": ["groupid"]})
+        gid = g[0]["groupid"] if g else call("hostgroup.create", {"name": group})["groupids"][0]
+        tid = None
+        for tn in tpls:
+            r = call("template.get", {"filter": {"host": [tn]}, "output": ["templateid"]})
+            if r: tid = r[0]["templateid"]; break
+        ops = [{"operationtype": 2}, {"operationtype": 4, "opgroup": [{"groupid": gid}]}]
+        if tid: ops.append({"operationtype": 6, "optemplate": [{"templateid": tid}]})
+        call("action.create", {"name": name, "eventsource": 2, "status": 0,
+             "filter": {"evaltype": 0, "conditions": [{"conditiontype": 24, "operator": 2, "value": meta}]},
+             "operations": ops})
+        print("[OK] %s -> group '%s'" % (name, group))
+    except RuntimeError as e:
+        print("[!] %s: %s" % (name, e))
+try: call("user.logout", [])
+except Exception: pass
+sys.exit(state)
+PY
+  case $rc in
+    0) [[ -n "$ZBX_ADMIN_NEW" ]] && ADMIN_STATE=new ;;
+    4) ADMIN_STATE=old ;;
+    *) ADMIN_STATE=default ;;
+  esac
+fi
+unset ZBX_DB_PASS ZBX_ADMIN_NEW
+
+# ---------- ล็อก IP (ทำท้ายสุด IP เดิมไม่เปลี่ยน) ----------
+if [[ "$LOCK_IP" == yes && -n "$NM_CON" ]]; then
+  step "Lock IP ${MY_IP}" "ล็อก IP ${MY_IP}"
+  CIDR=$(ip -4 -o addr show dev "$NM_DEV" scope global | awk '{print $4; exit}')
+  GW=$(ip -4 route show default | awk '{print $3; exit}')
+  DNS=$(nmcli -t -f IP4.DNS dev show "$NM_DEV" | cut -d: -f2- | paste -sd' ' -)
+  [[ -n "$DNS" ]] || DNS="$GW 8.8.8.8"
+  if nmcli con mod "$NM_CON" ipv4.method manual ipv4.addresses "$CIDR" ipv4.gateway "$GW" ipv4.dns "$DNS" && nmcli con up "$NM_CON" >/dev/null; then
+    ok "IP fixed at ${CIDR%/*}" "ล็อก IP ไว้ที่ ${CIDR%/*} แล้ว"
+  else
+    warn "Could not lock the IP; run lock-ip.sh later" "ล็อก IP ไม่สำเร็จ รัน lock-ip.sh ทีหลังได้"
+  fi
+fi
+
+# ---------- ตรวจผลสุดท้าย ----------
+step "Final check" "ตรวจผลสุดท้าย"
+sleep 3
+ALL_OK=1
+for svc in postgresql-16 zabbix-server zabbix-agent php-fpm nginx; do
+  if systemctl is-active --quiet "$svc"; then ok "$svc running" "$svc ทำงาน"; else warn "$svc NOT running: journalctl -u $svc -n 30" "$svc ไม่ทำงาน ดู: journalctl -u $svc -n 30"; ALL_OK=0; fi
+done
+if ss -ltn 2>/dev/null | grep -q ':10051 '; then ok "Zabbix server listens on 10051" "Zabbix server รอรับ agent ที่พอร์ต 10051"; else warn "Nothing listens on 10051 yet: tail -n 30 /var/log/zabbix/zabbix_server.log" "ยังไม่มีอะไรรอที่พอร์ต 10051 ดู: tail -n 30 /var/log/zabbix/zabbix_server.log"; ALL_OK=0; fi
+PAGE=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' http://127.0.0.1/ || true)
+if [[ "$PAGE" == 200* ]] && ! curl -s http://127.0.0.1/ | grep -q 'setup.php'; then
+  ok "Web page answers (login page)" "หน้าเว็บตอบแล้ว (หน้าล็อกอิน)"
+else
+  warn "Web page: $PAGE" "หน้าเว็บ: $PAGE"; ALL_OK=0
+fi
+
+if [[ $MODE == upgrade ]]; then
   cat <<EOF
 
 ================ $(t "Upgrade finished" "อัปเกรดเสร็จ") ================
@@ -313,42 +531,35 @@ EOF
   exit 0
 fi
 
+case $ADMIN_STATE in
+  new) ADM_EN="the new password you just set";     ADM_TH="รหัสใหม่ที่เพิ่งตั้ง" ;;
+  old) ADM_EN="the password you set before";       ADM_TH="รหัสเดิมที่เคยตั้งไว้" ;;
+  *)   ADM_EN="zabbix  (change it: User settings > Profile)"; ADM_TH="zabbix  (ควรเปลี่ยนที่ User settings > Profile)" ;;
+esac
 if (( TH )); then cat <<EOF
 
-================ เสร็จส่วนติดตั้ง ================
-เปิดเบราว์เซอร์ไปที่ http://${MY_IP:-<IP เครื่องนี้>}/ แล้วทำตามหน้าตั้งค่า:
-  1. Welcome -> Next step
-  2. Check of pre-requisites -> ทุกบรรทัดต้องเป็น OK -> Next step
-  3. Configure DB connection:
-       Database type = PostgreSQL, Database host = localhost, Port = 0
-       Database name = zabbix, User = zabbix
-       Password = รหัสฐานข้อมูลที่เพิ่งตั้งตอนต้นสคริปต์
-  4. Settings: Zabbix server name = ชื่ออะไรก็ได้ (เช่น myHR)
-       Default time zone = (UTC+07:00) Asia/Bangkok
-  5. Pre-installation summary -> Next step -> Finish
-  6. ล็อกอินครั้งแรก: Username = Admin (A ตัวใหญ่)  Password = zabbix
-     แล้วเปลี่ยนรหัสทันทีที่ User settings > Profile > Change password
-     รหัส Admin นี้แหละ ที่สคริปต์ติดตั้ง agent จะถาม เพื่อเพิ่มเครื่องเข้า Zabbix ให้อัตโนมัติ
-IP ของ Zabbix server นี้คือ ${MY_IP:-?}  (เลขนี้ใช้ตอนสคริปต์ agent ถาม "Zabbix server IP")
-==================================================
+================ ติดตั้งเสร็จ ================
+$( (( ALL_OK )) && echo "ทุกอย่างทำงานครบ" || echo "มีบางรายการขึ้น [!] ด้านบน ถ่ายภาพส่งมาได้")
+เปิดเบราว์เซอร์ไปที่   http://${MY_IP:-<IP เครื่องนี้>}/
+ไม่ต้องกรอกหน้าตั้งค่าแล้ว จะเข้าหน้าล็อกอินเลย
+  Username : Admin   (A ตัวใหญ่)
+  Password : ${ADM_TH}
+IP ของ Zabbix server นี้คือ ${MY_IP:-?}  ใช้ตอนสคริปต์ agent ถาม "Zabbix server IP"
+เครื่องที่ลง agent จะเพิ่มตัวเองเข้า Zabbix อัตโนมัติ
+รหัสฐานข้อมูล (ไม่ต้องใช้ในเว็บ) เก็บไว้ที่ ${DB_PW_FILE}
+==============================================
 EOF
 else cat <<EOF
 
 ================ Install finished ================
-Open http://${MY_IP:-<this machine's IP>}/ in a browser and follow the setup pages:
-  1. Welcome -> Next step
-  2. Check of pre-requisites -> every line must be OK -> Next step
-  3. Configure DB connection:
-       Database type = PostgreSQL, Database host = localhost, Port = 0
-       Database name = zabbix, User = zabbix
-       Password = the database password you set at the start of this script
-  4. Settings: Zabbix server name = any name (for example myHR)
-       Default time zone = (UTC+07:00) Asia/Bangkok
-  5. Pre-installation summary -> Next step -> Finish
-  6. First login: Username = Admin (capital A)  Password = zabbix
-     Change it right away: User settings > Profile > Change password
-     The agent install scripts ask for this Admin password to add machines automatically.
+$( (( ALL_OK )) && echo "Everything is running." || echo "Some lines above show [!]; send a screenshot.")
+Open   http://${MY_IP:-<this machine's IP>}/   in a browser.
+No setup pages to fill in; it goes straight to the login page.
+  Username : Admin   (capital A)
+  Password : ${ADM_EN}
 This Zabbix server's IP is ${MY_IP:-?}  (type it when an agent script asks for "Zabbix server IP")
+Machines that get an agent add themselves to Zabbix automatically.
+Database password (not needed in the web page) is in ${DB_PW_FILE}
 ==================================================
 EOF
 fi

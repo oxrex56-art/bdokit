@@ -2,7 +2,7 @@
 
 Install scripts for Oracle Linux 8:
 
-- `install-zabbix.sh` - Zabbix 8.0 LTS + PostgreSQL 16 + Nginx (PHP 8.2, Nginx 1.24 module streams). Asks for the DB password; on a machine with an older Zabbix (e.g. 6.4) it offers an in-place upgrade after a database backup
+- `install-zabbix.sh` - Zabbix 8.0 LTS + PostgreSQL 16 + Nginx (PHP 8.2, Nginx 1.24 module streams). Three questions up front (DB password: Enter = generated; new Admin password: Enter = keep; lock IP: Enter = yes), then fully unattended: writes the web config itself (no setup wizard), tests and fixes the DB login, creates the auto-registration actions and checks the result. On a machine with an older Zabbix (e.g. 6.4) it offers an in-place upgrade after a database backup
 - `install-wazuh.sh` - Wazuh 4.14 all-in-one (use `WAZUH_IGNORE_CHECK=1` on Oracle Linux)
 - `install-agents-linux.sh` - Zabbix agent2 8.0 + Wazuh agent on Linux; adds the host to Zabbix through the API
 - `Install-Agents.ps1` - Zabbix agent2 8.0 + Wazuh agent on Windows; upgrades an older agent2
