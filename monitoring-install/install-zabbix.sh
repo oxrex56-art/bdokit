@@ -62,6 +62,28 @@ use_stream() { # use_stream module pkg stream...
       "ไม่พบ $m เวอร์ชัน $* ให้อัปเดตเครื่องก่อน: dnf -y update"
 }
 
+# Zabbix 8.0 ต้องใช้ fping ซึ่ง repo ของ Zabbix ไม่มีแล้ว (6.4 เคยมี) จึงดึงจาก EPEL
+# เปิด EPEL เฉพาะตอนลง fping และกันไม่ให้ EPEL ให้แพ็กเกจ zabbix แทน repo ทางการ
+ensure_fping() {
+  rpm -q fping >/dev/null 2>&1 && return 0
+  dnf install -y fping >/dev/null 2>&1 && return 0
+  local repo
+  if [[ "${ID:-}" == ol ]]; then
+    dnf install -y oracle-epel-release-el8; repo=ol8_developer_EPEL
+  else
+    rpm -q epel-release >/dev/null 2>&1 || dnf install -y https://dl.fedoraproject.org/pub/epel/epel-release-latest-8.noarch.rpm
+    repo=epel
+  fi
+  local f
+  for f in /etc/yum.repos.d/*.repo; do
+    grep -q "^\[$repo\]" "$f" || continue
+    grep -q 'excludepkgs=zabbix' "$f" || sed -i "/^\[$repo\]/a excludepkgs=zabbix*" "$f"
+    dnf config-manager --set-disabled "$repo" >/dev/null 2>&1 || true
+  done
+  dnf install -y --enablerepo="$repo" fping || die "Could not install fping from EPEL" "ติดตั้ง fping จาก EPEL ไม่สำเร็จ"
+  ok "fping installed (from EPEL)" "ติดตั้ง fping แล้ว (จาก EPEL)"
+}
+
 # ไฟล์ config ใหม่จากแพ็กเกจ (.rpmnew) แทนของเดิม แล้วคัดค่าที่เราตั้งเองกลับมา
 adopt_rpmnew() { # adopt_rpmnew file key...
   local f="$1" k v; shift
@@ -151,6 +173,7 @@ if [[ $MODE == upgrade ]]; then
   use_stream nginx nginx 1.24 1.22
 
   step "Upgrade Zabbix packages" "อัปเกรดแพ็กเกจ Zabbix"
+  ensure_fping
   dnf upgrade -y 'zabbix-*'
   dnf install -y zabbix-server-pgsql zabbix-web-pgsql zabbix-nginx-conf zabbix-sql-scripts zabbix-selinux-policy zabbix-agent
 
@@ -188,6 +211,7 @@ if [[ $MODE == install ]]; then
   dnf clean all
 
   step "Install Zabbix packages" "ติดตั้งแพ็กเกจ Zabbix"
+  ensure_fping
   dnf install -y zabbix-server-pgsql zabbix-web-pgsql zabbix-nginx-conf \
     zabbix-sql-scripts zabbix-selinux-policy zabbix-agent
 
