@@ -198,6 +198,7 @@
     <div class="badges">
       <span class="badge"><b>✓</b> ไม่ต้องแก้ IP ในคำสั่ง</span>
       <span class="badge"><b>✓</b> ไม่ต้องส่งไฟล์ข้ามเครื่อง</span>
+      <span class="badge"><b>✓</b> agent เพิ่มตัวเองเข้า server ให้</span>
       <span class="badge"><b>✓</b> รันซ้ำได้ ไม่พัง</span>
     </div>
     <div class="term" aria-hidden="true">
@@ -238,7 +239,7 @@
       <p>ตรวจว่า IP ไม่เปลี่ยน <code>hostname -I</code> ถ้าเปลี่ยนบ่อย ให้ทำขั้น "ล็อก IP" ในเส้นทางของ server</p>
     </div></details>
     <details><summary>agent ขึ้นใน Zabbix หรือ Wazuh ไม่ได้</summary><div>
-      <p>ถ้าไม่ขึ้นใน Zabbix เลย ตรวจว่ารัน <code>setup-autoreg.sh</code> บน Zabbix server แล้ว และ agent ที่ลงก่อนวันที่ 16 ธ.ค. ให้รันคำสั่งติดตั้งซ้ำหนึ่งครั้ง เพื่อเพิ่มค่า HostMetadata</p>
+      <p>ถ้าไอคอน ZBX เป็นสีเทาหรือแดง ให้รันคำสั่งติดตั้ง agent ซ้ำ ใส่ IP ของ Zabbix server เป็นตัวเลข และใส่รหัส Admin สคริปต์จะแก้ค่าในเครื่องและใน Zabbix ให้ตรงกัน</p>
       <p>ส่วนใหญ่เกิดจากใส่ IP ของ server ผิด หรือ IP ของ server เปลี่ยนไปแล้ว รันคำสั่งติดตั้ง agent ซ้ำอีกครั้ง แล้วใส่ IP ที่ถูกต้อง สคริปต์จะแก้ค่าและรีสตาร์ตให้เอง ไม่ติดตั้งซ้ำ</p>
       <p>ชื่อ agent ห้ามซ้ำกัน ถ้าทุกเครื่องชื่อ <code>localhost</code> ให้ตั้งชื่อใหม่ก่อน <code>sudo hostnamectl set-hostname ชื่อใหม่</code></p>
     </div></details>
@@ -314,7 +315,7 @@
         { w: 'lin', t: 'ติดตั้ง Zabbix server', n: 'จะถามให้ตั้งรหัสผ่านฐานข้อมูล ขั้นต่ำ 10 ตัวอักษร พิมพ์สองครั้ง (ไม่แสดงบนจอ) ตั้งเองและจดไว้', c: [run('install-zabbix.sh')], e: 'กรอบ "เสร็จส่วนติดตั้ง" พร้อมที่อยู่เว็บ' },
         { w: 'lin', t: 'ดูที่อยู่เว็บของเครื่องนี้', c: ['echo "http://$(hostname -I | awk \'{print $1}\')/"'], e: 'ที่อยู่ เช่น <code>http://10.10.10.129/</code> นำไปเปิดในเบราว์เซอร์' },
         { w: 'win', t: 'ทำ wizard ในเว็บ แล้วเข้าสู่ระบบ', n: 'Next step สองครั้ง ใส่ฐานข้อมูลเป็น PostgreSQL, host <code>localhost</code>, พอร์ต <code>0</code>, ฐานข้อมูลและผู้ใช้ <code>zabbix</code>, รหัสผ่านที่ตั้งไว้ ตั้ง Time zone เป็น Asia/Bangkok แล้ว Finish เข้าระบบด้วย <code>Admin</code> / <code>zabbix</code> และเปลี่ยนรหัสผ่านทันที', c: [] },
-        { w: 'lin', t: 'ให้ server รับ agent ใหม่เข้ามาเอง', n: 'รันครั้งเดียวบนเครื่อง Zabbix server หลังทำ wizard จะถามรหัสผ่าน Admin ที่ใช้เข้าเว็บ Zabbix จากนั้นทุกเครื่องที่ลง agent ด้วยคำสั่งในหน้านี้จะขึ้นใน Zabbix เองพร้อม template ไม่ต้องเพิ่ม host ทีละเครื่อง', c: [run('setup-autoreg.sh')], e: '<code>[OK] Auto-register Linux agents</code> และ <code>[OK] Auto-register Windows agents</code>' }
+        { w: 'lin', t: 'ให้ server รับ agent ใหม่เข้ามาเองโดยไม่ต้องใส่รหัส', opt: 'ไม่บังคับ', n: 'ปกติตอนลง agent สคริปต์จะถามรหัส Admin แล้วเพิ่มเครื่องเข้า Zabbix ให้ทันทีอยู่แล้ว ขั้นนี้ใช้เมื่ออยากให้คนอื่นลง agent ได้โดยไม่ต้องรู้รหัส Admin รันครั้งเดียวบนเครื่อง Zabbix server จะถามรหัสผ่าน Admin ที่ใช้เข้าเว็บ Zabbix', c: [run('setup-autoreg.sh')], e: '<code>[OK] Auto-register Linux agents</code> และ <code>[OK] Auto-register Windows agents</code>' }
       ] },
     { id: 'wazuh', icon: 'shield', name: 'Wazuh server', on: 'Oracle Linux 8 · 4 CPU · 8 GB RAM', title: 'ติดตั้ง Wazuh server',
       meta: [['ใช้กับ', 'Oracle Linux 8 (เครื่องเดียวกับ Zabbix ได้)'], ['ใช้เวลา', '10 ถึง 20 นาที'], ['ต้องมี', '4 CPU, 8 GB RAM, ดิสก์ว่าง 50 GB']],
@@ -328,15 +329,15 @@
       meta: [['ใช้กับ', 'EL 8/9, Ubuntu 20.04 ถึง 24.04, Debian 11/12'], ['ใช้เวลา', '2 ถึง 3 นาที'], ['ต้องรู้', 'IP ของ server']],
       steps: [
         { w: 'lin', t: 'ตั้งชื่อเครื่องให้ไม่ซ้ำ', opt: 'ถ้ายังชื่อ localhost', n: 'ชื่อนี้คือชื่อที่จะขึ้นใน Zabbix และ Wazuh เปลี่ยนคำว่า web01 เป็นชื่อที่ต้องการ', c: ['sudo hostnamectl set-hostname web01'] },
-        { w: 'lin', t: 'ติดตั้ง agent', n: 'เลือกบรรทัดเดียวตามที่ต้องการ สคริปต์จะถาม IP ของ server ใส่ IP ของเครื่อง server ห้ามใส่ IP ของเครื่องนี้เอง ถ้า server เปลี่ยน IP ภายหลัง รันคำสั่งเดิมซ้ำแล้วใส่ IP ใหม่ได้เลย', c: [['ลงทั้ง Zabbix และ Wazuh (มีเมนูให้เลือก)', run('install-agents-linux.sh')], ['ลง Zabbix agent อย่างเดียว', run('install-agents-linux.sh') + ' install -t zabbix'], ['ลง Wazuh agent อย่างเดียว', run('install-agents-linux.sh') + ' install -t wazuh']], e: '<code>[OK] zabbix-agent2 is running</code> และ <code>[OK] wazuh-agent is running</code>' },
-        { w: 'win', t: 'ตรวจว่าเครื่องขึ้นในหน้าเว็บ', n: '<b>Zabbix</b> เปิด Monitoring > Hosts ภายใน 1 ถึง 2 นาทีจะเห็นชื่อเครื่องนี้ในกลุ่ม Linux servers (ต้องทำขั้น "ให้ server รับ agent ใหม่เข้ามาเอง" ในการ์ด Zabbix server ไว้ก่อน) <b>Wazuh</b> เปิดหน้า Agents จะเห็นชื่อเครื่องนี้เป็น Active', c: [] }
+        { w: 'lin', t: 'ติดตั้ง agent', n: 'เลือกบรรทัดเดียวตามที่ต้องการ สคริปต์จะถาม 2 อย่าง<br>1. <b>IP ของ server</b> ต้องเป็นตัวเลข เช่น <code>10.10.10.129</code> ห้ามใส่ชื่อ เช่น myHR และห้ามใส่ IP ของเครื่องนี้เอง สคริปต์จะทดสอบให้ก่อนว่าต่อถึง ถ้าต่อไม่ถึงจะให้พิมพ์ใหม่<br>2. <b>รหัสผ่าน Admin ของเว็บ Zabbix</b> เพื่อเพิ่มเครื่องนี้เข้า Zabbix พร้อม template ให้ทันที ไม่ต้องไปกด Create host เอง (กด Enter ข้ามได้)<br>Wazuh ไม่ต้องใช้รหัส agent จะลงทะเบียนกับ server เองและสคริปต์รอจนต่อติด ถ้า server เปลี่ยน IP ภายหลัง รันคำสั่งเดิมซ้ำแล้วใส่ IP ใหม่ได้เลย', c: [['ลงทั้ง Zabbix และ Wazuh (มีเมนูให้เลือก)', run('install-agents-linux.sh')], ['ลง Zabbix agent อย่างเดียว', run('install-agents-linux.sh') + ' install -t zabbix'], ['ลง Wazuh agent อย่างเดียว', run('install-agents-linux.sh') + ' install -t wazuh']], e: '<code>[OK] zabbix-agent2 is running</code> และ <code>[OK] wazuh-agent is running</code>' },
+        { w: 'win', t: 'ตรวจว่าเครื่องขึ้นในหน้าเว็บ', n: '<b>Zabbix</b> เปิด Monitoring > Hosts จะเห็นชื่อเครื่องนี้ในกลุ่ม Linux servers ไอคอน ZBX จะเป็นสีเขียวภายใน 1 ถึง 2 นาที <b>Wazuh</b> เปิดหน้า Agents จะเห็นชื่อเครื่องนี้เป็น Active', c: [] }
       ] },
     { id: 'agent-windows', icon: 'win', name: 'Agent บน Windows', on: 'Windows Server 2016 ถึง 2025, Windows 10/11', title: 'ติดตั้ง agent บน Windows',
       meta: [['ใช้กับ', 'Windows Server และ Windows 10/11'], ['ใช้เวลา', '2 ถึง 3 นาที'], ['ต้องรู้', 'IP ของ server']],
       steps: [
         { w: 'win', t: 'เปิด Command Prompt แบบ Run as administrator', n: 'กด Start พิมพ์ <code>cmd</code> คลิกขวา เลือก Run as administrator (PowerShell แบบ administrator ก็ได้)', c: [] },
-        { w: 'win', t: 'ติดตั้ง agent', n: 'เลือกบรรทัดเดียวตามที่ต้องการ ใช้ได้ทั้ง cmd และ PowerShell สคริปต์จะถาม IP ของ server ถ้าเคยติดตั้งไว้แล้ว สคริปต์จะแก้ IP และรีสตาร์ตให้ ไม่ติดตั้งซ้ำ', c: [['ลงทั้ง Zabbix และ Wazuh (มีเมนูให้เลือก)', 'powershell -ep bypass -c "iwr -useb ' + RAW + 'Install-Agents.ps1 -OutFile $env:TEMP\\Install-Agents.ps1; & $env:TEMP\\Install-Agents.ps1"'], ['ลง Zabbix agent อย่างเดียว', 'powershell -ep bypass -c "iwr -useb ' + RAW + 'Install-Agents.ps1 -OutFile $env:TEMP\\Install-Agents.ps1; & $env:TEMP\\Install-Agents.ps1 -Zabbix"'], ['ลง Wazuh agent อย่างเดียว', 'powershell -ep bypass -c "iwr -useb ' + RAW + 'Install-Agents.ps1 -OutFile $env:TEMP\\Install-Agents.ps1; & $env:TEMP\\Install-Agents.ps1 -Wazuh"']], e: '<code>Zabbix Agent 2: Running</code> และ <code>WazuhSvc: Running</code>' },
-        { w: 'win', t: 'ตรวจว่าเครื่องขึ้นในหน้าเว็บ', n: '<b>Zabbix</b> เปิด Monitoring > Hosts ภายใน 1 ถึง 2 นาทีจะเห็นชื่อเครื่องนี้ในกลุ่ม Windows servers (ต้องทำขั้น "ให้ server รับ agent ใหม่เข้ามาเอง" ในการ์ด Zabbix server ไว้ก่อน) <b>Wazuh</b> เปิดหน้า Agents จะเห็นชื่อเครื่องนี้เป็น Active', c: [] }
+        { w: 'win', t: 'ติดตั้ง agent', n: 'เลือกบรรทัดเดียวตามที่ต้องการ ใช้ได้ทั้ง cmd และ PowerShell สคริปต์จะถาม 2 อย่าง<br>1. <b>IP ของ server</b> ต้องเป็นตัวเลข เช่น <code>10.10.10.129</code> สคริปต์ทดสอบให้ก่อนว่าต่อถึง<br>2. <b>รหัสผ่าน Admin ของเว็บ Zabbix</b> เพื่อเพิ่มเครื่องนี้เข้า Zabbix พร้อม template ให้ทันที (กด Enter ข้ามได้)<br>ถ้าเคยติดตั้งไว้แล้ว สคริปต์จะแก้ IP และรีสตาร์ตให้ ไม่ติดตั้งซ้ำ', c: [['ลงทั้ง Zabbix และ Wazuh (มีเมนูให้เลือก)', 'powershell -ep bypass -c "iwr -useb ' + RAW + 'Install-Agents.ps1 -OutFile $env:TEMP\\Install-Agents.ps1; & $env:TEMP\\Install-Agents.ps1"'], ['ลง Zabbix agent อย่างเดียว', 'powershell -ep bypass -c "iwr -useb ' + RAW + 'Install-Agents.ps1 -OutFile $env:TEMP\\Install-Agents.ps1; & $env:TEMP\\Install-Agents.ps1 -Zabbix"'], ['ลง Wazuh agent อย่างเดียว', 'powershell -ep bypass -c "iwr -useb ' + RAW + 'Install-Agents.ps1 -OutFile $env:TEMP\\Install-Agents.ps1; & $env:TEMP\\Install-Agents.ps1 -Wazuh"']], e: '<code>Zabbix Agent 2: Running</code> และ <code>WazuhSvc: Running</code>' },
+        { w: 'win', t: 'ตรวจว่าเครื่องขึ้นในหน้าเว็บ', n: '<b>Zabbix</b> เปิด Monitoring > Hosts จะเห็นชื่อเครื่องนี้ในกลุ่ม Windows servers ไอคอน ZBX จะเป็นสีเขียวภายใน 1 ถึง 2 นาที <b>Wazuh</b> เปิดหน้า Agents จะเห็นชื่อเครื่องนี้เป็น Active', c: [] }
       ] }
   ];
 

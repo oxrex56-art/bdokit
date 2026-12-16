@@ -66,6 +66,114 @@ function Test-Port([string]$HostName, [int]$Port) {
     } catch { return $false }
 }
 
+function Test-ServerName([string]$Name) {
+    if ($Name -match '^\d{1,3}(\.\d{1,3}){3}$') { return $true }
+    try { [Net.Dns]::GetHostAddresses($Name) | Out-Null; return $true } catch { return $false }
+}
+
+# Ask until the server answers on every port (or the user insists)
+function Ask-Server([string]$Label, [string]$Current, [string]$Default, [int[]]$Ports) {
+    while ($true) {
+        if (-not $Current) { $Current = Read-Safe "$Label IP (example 10.10.10.129)" $Default }
+        $good = $true
+        if (-not (Test-ServerName $Current)) {
+            Say "'$Current' is not an IP address and this computer cannot resolve that name." 'Yellow'
+            Say "Type the server's IP address instead, for example 10.10.10.129" 'Yellow'
+            $good = $false
+        } else {
+            foreach ($p in $Ports) {
+                if (Test-Port $Current $p) { Say "$Label ${Current}:$p reachable" 'Green' }
+                else { Say "$Label cannot reach ${Current}:$p" 'Yellow'; $good = $false }
+            }
+        }
+        if ($good) { return $Current }
+        $a = Read-Host "Type y to use '$Current' anyway, or press Enter to type it again"
+        if ($a -match '^(y|yes)$') { return $Current }
+        $Current = ''; $Default = ''
+    }
+}
+
+function Get-MyIp([string]$Server) {
+    try {
+        $dst = [Net.Dns]::GetHostAddresses($Server) | Where-Object { $_.AddressFamily -eq 'InterNetwork' } | Select-Object -First 1
+        $ip = (Find-NetRoute -RemoteIPAddress $dst.IPAddressToString -ErrorAction Stop | Where-Object { $_.IPAddress } | Select-Object -First 1).IPAddress
+        if ($ip) { return $ip }
+    } catch { }
+    return (Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
+            Where-Object { $_.IPAddress -notmatch '^(127\.|169\.254\.)' } | Select-Object -First 1).IPAddress
+}
+
+# ---------- Zabbix API: add or update this host ----------
+$script:ZbxToken = $null
+$script:ZbxLegacy = $false
+function Invoke-Zbx([string]$Url, [string]$Method, $Params) {
+    $body = @{ jsonrpc = '2.0'; method = $Method; params = $Params; id = 1 }
+    $headers = @{}
+    if ($script:ZbxToken) {
+        $headers['Authorization'] = "Bearer $($script:ZbxToken)"
+        if ($script:ZbxLegacy) { $body['auth'] = $script:ZbxToken }
+    }
+    $json = $body | ConvertTo-Json -Depth 10 -Compress
+    $r = Invoke-RestMethod -Uri $Url -Method Post -ContentType 'application/json-rpc' -Headers $headers -Body $json -TimeoutSec 20
+    if ($r.error) { throw "$Method : $($r.error.data) $($r.error.message)" }
+    return $r.result
+}
+
+function Register-ZabbixHost([string]$Server, [string]$Pass, [string]$MyIp) {
+    Step "Adding '$AgentName' ($MyIp) to Zabbix"
+    $url = $null; $ver = $null
+    foreach ($u in @("http://$Server/api_jsonrpc.php", "http://$Server/zabbix/api_jsonrpc.php", "http://${Server}:8080/api_jsonrpc.php")) {
+        try { $ver = Invoke-Zbx $u 'apiinfo.version' @{}; $url = $u; break } catch { }
+    }
+    if (-not $url) { Say "Zabbix web/API not reachable at http://$Server/ ; add the host in the web page." 'Yellow'; return }
+    $v = "$ver".Split('.'); $mj = [int]$v[0]; $mn = [int]$v[1]
+    $script:ZbxLegacy = ($mj -lt 6) -or ($mj -eq 6 -and $mn -lt 4)
+    $userKey = if (($mj -gt 5) -or ($mj -eq 5 -and $mn -ge 4)) { 'username' } else { 'user' }
+    try { $script:ZbxToken = Invoke-Zbx $url 'user.login' @{ $userKey = 'Admin'; password = $Pass } }
+    catch { Say 'Zabbix login failed for Admin (wrong password?). Host not added.' 'Yellow'; return }
+
+    try {
+        $iface = @{ type = 1; main = 1; useip = 1; ip = $MyIp; dns = ''; port = '10050' }
+        $templates = @('Windows by Zabbix agent active', 'Windows by Zabbix agent')
+        $found = @(Invoke-Zbx $url 'host.get' @{ filter = @{ host = @($AgentName) }; output = @('hostid');
+                   selectParentTemplates = @('host'); selectInterfaces = @('interfaceid', 'type', 'main', 'ip') })
+        if ($found.Count -gt 0 -and $found[0]) {
+            $hid = $found[0].hostid
+            $main = @($found[0].interfaces | Where-Object { "$($_.type)" -eq '1' -and "$($_.main)" -eq '1' })
+            if ($main.Count -gt 0) { Invoke-Zbx $url 'hostinterface.update' @{ interfaceid = $main[0].interfaceid; ip = $MyIp; useip = 1 } | Out-Null }
+            else { $iface['hostid'] = $hid; Invoke-Zbx $url 'hostinterface.create' $iface | Out-Null }
+            $has = @($found[0].parentTemplates | Where-Object { $_.host -like 'Windows by Zabbix agent*' } | ForEach-Object { $_.host })
+            if ($has.Count -eq 0) {
+                foreach ($t in $templates) {
+                    $tt = @(Invoke-Zbx $url 'template.get' @{ filter = @{ host = @($t) }; output = @('templateid') })
+                    if ($tt.Count -gt 0 -and $tt[0]) {
+                        Invoke-Zbx $url 'host.massadd' @{ hosts = @(@{ hostid = $hid }); templates = @(@{ templateid = $tt[0].templateid }) } | Out-Null
+                        $has = @($t); break
+                    }
+                }
+            }
+            Say "Host '$AgentName' already existed in Zabbix: interface set to $MyIp, template $($has -join ', ')" 'Green'
+        } else {
+            $g = @(Invoke-Zbx $url 'hostgroup.get' @{ filter = @{ name = @('Windows servers') }; output = @('groupid') })
+            if ($g.Count -gt 0 -and $g[0]) { $gid = $g[0].groupid }
+            else { $gid = @((Invoke-Zbx $url 'hostgroup.create' @{ name = 'Windows servers' }).groupids)[0] }
+            $params = @{ host = $AgentName; groups = @(@{ groupid = $gid }); interfaces = @($iface) }
+            $tname = '-'
+            foreach ($t in $templates) {
+                $tt = @(Invoke-Zbx $url 'template.get' @{ filter = @{ host = @($t) }; output = @('templateid') })
+                if ($tt.Count -gt 0 -and $tt[0]) { $params['templates'] = @(@{ templateid = $tt[0].templateid }); $tname = $t; break }
+            }
+            Invoke-Zbx $url 'host.create' $params | Out-Null
+            Say "Host '$AgentName' added to Zabbix (group 'Windows servers', template '$tname', IP $MyIp)" 'Green'
+        }
+    } catch {
+        Say "Could not add the host automatically: $($_.Exception.Message)" 'Yellow'
+    } finally {
+        try { Invoke-Zbx $url 'user.logout' @() | Out-Null } catch { }
+        $script:ZbxToken = $null
+    }
+}
+
 function Get-Msi([string]$Url, [string]$Pattern) {
     foreach ($dir in @($Here, (Join-Path $env:USERPROFILE 'Downloads'))) {
         $f = Get-ChildItem -Path $dir -Filter $Pattern -File -ErrorAction SilentlyContinue |
@@ -139,7 +247,6 @@ function Set-WazuhConfig([string]$Manager) {
 
 function Install-ZabbixAgent2([string]$Server) {
     Step "Zabbix agent2  (server = $Server, hostname = $AgentName)"
-    if (-not (Test-Port $Server 10051)) { Say "Warning: cannot reach $Server port 10051 (active checks will wait until it is open)" 'Yellow' }
     if (Get-Service -Name 'Zabbix Agent 2' -ErrorAction SilentlyContinue) {
         Say 'Zabbix Agent 2 is already installed; updating its settings'
     } else {
@@ -163,9 +270,6 @@ function Install-ZabbixAgent2([string]$Server) {
 
 function Install-WazuhAgent([string]$Manager) {
     Step "Wazuh agent  (manager = $Manager, name = $AgentName)"
-    foreach ($port in 1514, 1515) {
-        if (-not (Test-Port $Manager $port)) { Say "Warning: cannot reach $Manager port $port (the agent cannot enroll or send events yet)" 'Yellow' }
-    }
     if (Get-Service -Name 'WazuhSvc' -ErrorAction SilentlyContinue) {
         Say 'Wazuh agent is already installed; updating its settings'
     } else {
@@ -177,6 +281,15 @@ function Install-WazuhAgent([string]$Manager) {
     Restart-Service -Name 'WazuhSvc' -ErrorAction SilentlyContinue
     if (Wait-Service 'WazuhSvc') { Say 'WazuhSvc: Running' 'Green' }
     else { throw 'WazuhSvc is not running. See C:\Program Files (x86)\ossec-agent\ossec.log' }
+    # Wait for enrollment + connection to the manager (normally a few seconds)
+    $log = 'C:\Program Files (x86)\ossec-agent\ossec.log'
+    $connected = $false
+    for ($i = 0; $i -lt 30; $i++) {
+        if ((Test-Path $log) -and (Get-Content $log -Tail 50 -ErrorAction SilentlyContinue | Select-String -SimpleMatch 'Connected to the server')) { $connected = $true; break }
+        Start-Sleep -Seconds 2
+    }
+    if ($connected) { Say "Wazuh agent connected to the manager $Manager" 'Green' }
+    else { Say "Not connected yet. Check the end of $log" 'Yellow' }
 }
 
 # =====================================================================
@@ -203,21 +316,32 @@ try {
             default { throw 'No valid choice' }
         }
     }
-    if ($Zabbix -and -not $ZabbixServer) { $ZabbixServer = Read-Safe 'Zabbix server IP' }
-    if ($Wazuh  -and -not $WazuhManager) { $WazuhManager = Read-Safe 'Wazuh manager IP (Enter = same as above)' $ZabbixServer }
+    $zbxPass = ''
+    if ($Zabbix) {
+        Step 'Zabbix server'
+        $ZabbixServer = Ask-Server 'Zabbix server' $ZabbixServer '' @(10051)
+        if ($ZabbixServer -notmatch $SafeName) { throw 'ZabbixServer has unsupported characters' }
+        $sec = Read-Host 'Zabbix web password for user Admin, to add this host automatically (Enter = skip)' -AsSecureString
+        $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec)
+        try { $zbxPass = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr) } finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
+    }
+    if ($Wazuh) {
+        Step 'Wazuh manager'
+        $WazuhManager = Ask-Server 'Wazuh manager' $WazuhManager $ZabbixServer @(1514, 1515)
+        if ($WazuhManager -notmatch $SafeName) { throw 'WazuhManager has unsupported characters' }
+    }
 
-    if ($Zabbix) { Install-ZabbixAgent2 $ZabbixServer }
+    $myIp = Get-MyIp $(if ($ZabbixServer) { $ZabbixServer } else { $WazuhManager })
+    if ($Zabbix) {
+        Install-ZabbixAgent2 $ZabbixServer
+        if ($zbxPass) { Register-ZabbixHost $ZabbixServer $zbxPass $myIp }
+        else { Say 'Skipped adding the host through the API (no Admin password given).' }
+        $zbxPass = $null
+    }
     if ($Wazuh)  { Install-WazuhAgent  $WazuhManager }
 
-    $myIp = (Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
-             Where-Object { $_.IPAddress -notmatch '^(127\.|169\.254\.)' } | Select-Object -First 1).IPAddress
     Step 'Next'
-    if ($Zabbix) {
-        Say "Zabbix: '$AgentName' appears by itself in Monitoring > Hosts within 1-2 minutes"
-        Say "        (needs setup-autoreg.sh run once on the Zabbix server)."
-        Say "        Without it: Data collection > Hosts > Create host, Host name = $AgentName, IP = $myIp,"
-        Say "        template 'Windows by Zabbix agent active'"
-    }
+    if ($Zabbix) { Say "Zabbix: open Monitoring > Hosts and look for '$AgentName' (IP $myIp). The ZBX icon turns green within 1-2 minutes." }
     if ($Wazuh)  { Say "Wazuh : Agents page should show '$AgentName' as Active within a minute" }
     Say "`nDone" 'Green'
 } catch {

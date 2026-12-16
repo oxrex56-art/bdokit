@@ -72,9 +72,38 @@ ask() { # ask VAR "prompt" [default]
   done
 }
 
-tcp_test() { # tcp_test host port label
-  if timeout 5 bash -c "exec 3<>/dev/tcp/$1/$2" 2>/dev/null; then ok "$3: $1:$2 reachable"
-  else warn "$3: cannot reach $1:$2 (agent will keep retrying; check firewall / server)"; fi
+tcp_ok() { timeout 5 bash -c "exec 3<>/dev/tcp/$1/$2" 2>/dev/null; }
+
+# check_server HOST "label" PORT... : the address must be an IP or a name this machine can resolve,
+# and every port must answer. Prints why when it fails.
+check_server() {
+  local h="$1" label="$2"; shift 2
+  if ! [[ "$h" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]] && ! getent hosts "$h" >/dev/null 2>&1; then
+    warn "'$h' is not an IP address and this machine cannot resolve that name."
+    warn "Type the server's IP address instead, for example 10.10.10.129"
+    return 1
+  fi
+  local p bad=0
+  for p in "$@"; do
+    if tcp_ok "$h" "$p"; then ok "$label: $h:$p reachable"
+    else warn "$label: cannot reach $h:$p"; bad=1; fi
+  done
+  return $bad
+}
+
+# ask_server VAR "label" "default" PORT... : ask until the server answers (or the user insists)
+ask_server() {
+  local __var="$1" label="$2" def="$3"; shift 3
+  local cur="${!__var}" a
+  while true; do
+    [ -n "$cur" ] || { ask cur "$label IP (example 10.10.10.129)" "$def"; }
+    if check_server "$cur" "$label" "$@"; then break; fi
+    [ -t 0 ] || die "$label $cur is not reachable"
+    read -r -p "Type y to use '$cur' anyway, or press Enter to type it again: " a || true
+    case "$a" in y|Y|yes) break ;; esac
+    cur=""; def=""
+  done
+  printf -v "$__var" '%s' "$cur"
 }
 
 fw_open_zabbix() {
@@ -110,15 +139,7 @@ WANT_ZBX=0; WANT_WAZ=0
 { [ "$TARGET" = zabbix ] || [ "$TARGET" = both ]; } && WANT_ZBX=1
 { [ "$TARGET" = wazuh ]  || [ "$TARGET" = both ]; } && WANT_WAZ=1
 
-if [ $WANT_ZBX -eq 1 ]; then
-  [ -n "$ZBX_SERVER" ] || ask ZBX_SERVER "Zabbix server IP/hostname"
-  valid "$ZBX_SERVER" || die "Invalid Zabbix server value"
-fi
-if [ $WANT_WAZ -eq 1 ]; then
-  [ -n "$WAZUH_MANAGER" ] || ask WAZUH_MANAGER "Wazuh manager IP/hostname" "${ZBX_SERVER:-}"
-  valid "$WAZUH_MANAGER" || die "Invalid Wazuh manager value"
-fi
-[ -t 0 ] && [ -z "${NO_NAME_PROMPT:-}" ] && ask AGENT_NAME "Agent name" "$AGENT_NAME"
+[ -t 0 ] && [ -z "${NO_NAME_PROMPT:-}" ] && ask AGENT_NAME "Agent name (shown in Zabbix and Wazuh)" "$AGENT_NAME"
 
 # Do not put the Wazuh agent on the Wazuh manager itself
 if [ $WANT_WAZ -eq 1 ] && { [ -d /var/ossec/etc ] && systemctl list-unit-files 2>/dev/null | grep -q '^wazuh-manager'; }; then
@@ -133,13 +154,24 @@ if [ $WANT_ZBX -eq 1 ] && systemctl list-unit-files 2>/dev/null | grep -q '^zabb
   fi
 fi
 
-# ---------- connectivity (warnings only) ----------
-say "Checking connectivity"
-[ $WANT_ZBX -eq 1 ] && tcp_test "$ZBX_SERVER" 10051 "Zabbix server"
-if [ $WANT_WAZ -eq 1 ]; then
-  tcp_test "$WAZUH_MANAGER" 1514 "Wazuh manager (events)"
-  tcp_test "$WAZUH_MANAGER" 1515 "Wazuh manager (enrollment)"
+# ---------- server addresses (checked before installing anything) ----------
+if [ $WANT_ZBX -eq 1 ]; then
+  say "Zabbix server"
+  ask_server ZBX_SERVER "Zabbix server" "" 10051
+  valid "$ZBX_SERVER" || die "Invalid Zabbix server value"
+  # Optional: add this host to Zabbix right away through the Zabbix API
+  if [ -z "${ZBX_ADMIN_PASS:-}" ] && [ -t 0 ]; then
+    read -rsp "Zabbix web password for user Admin, to add this host automatically (Enter = skip): " ZBX_ADMIN_PASS || true; echo
+  fi
 fi
+if [ $WANT_WAZ -eq 1 ]; then
+  say "Wazuh manager"
+  ask_server WAZUH_MANAGER "Wazuh manager" "${ZBX_SERVER:-}" 1514 1515
+  valid "$WAZUH_MANAGER" || die "Invalid Wazuh manager value"
+fi
+MY_IP=""
+[ -n "${ZBX_SERVER:-}" ] && MY_IP=$(ip -4 route get "$(getent ahostsv4 "$ZBX_SERVER" | awk '{print $1; exit}')" 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src"){print $(i+1); exit}}')
+[ -n "$MY_IP" ] || MY_IP=$(hostname -I 2>/dev/null | awk '{print $1}')
 
 # ---------- Zabbix agent2 ----------
 install_zabbix() {
@@ -185,6 +217,76 @@ install_zabbix() {
   sleep 2
   if systemctl is-active --quiet zabbix-agent2; then ok "zabbix-agent2 is running"; else warn "zabbix-agent2 not running: journalctl -u zabbix-agent2 -n 30"; fi
   grep -E '^(Server|ServerActive|Hostname|HostMetadata)=' "$conf"
+  register_zabbix
+}
+
+# ---------- add / update this host in Zabbix through its API ----------
+register_zabbix() {
+  [ -n "${ZBX_ADMIN_PASS:-}" ] || { echo "Skipped adding the host through the API (no Admin password given)."; return 0; }
+  local py=""
+  for c in /usr/libexec/platform-python python3; do command -v "$c" >/dev/null 2>&1 && { py="$c"; break; }; done
+  [ -n "$py" ] || { warn "Python not found; add the host in the Zabbix web page instead."; return 0; }
+  say "Adding '${AGENT_NAME}' (${MY_IP}) to Zabbix"
+  ZS="$ZBX_SERVER" ZN="$AGENT_NAME" ZIP="$MY_IP" ZPW="$ZBX_ADMIN_PASS" ZKIND=Linux "$py" - <<'PY' || warn "Could not add the host automatically; see the message above."
+import json, os, sys, urllib.request
+srv, name, ip, kind = os.environ["ZS"], os.environ["ZN"], os.environ["ZIP"], os.environ["ZKIND"]
+GROUP = {"Linux": "Linux servers", "Windows": "Windows servers"}[kind]
+TEMPLATES = ["%s by Zabbix agent active" % kind, "%s by Zabbix agent" % kind]
+token = None; legacy = False
+def call(url, method, params):
+    body = {"jsonrpc": "2.0", "method": method, "params": params, "id": 1}
+    h = {"Content-Type": "application/json-rpc"}
+    if token:
+        h["Authorization"] = "Bearer " + token
+        if legacy: body["auth"] = token
+    with urllib.request.urlopen(urllib.request.Request(url, json.dumps(body).encode(), h), timeout=20) as r:
+        res = json.load(r)
+    if "error" in res:
+        raise RuntimeError("%s: %s" % (method, res["error"].get("data") or res["error"].get("message")))
+    return res["result"]
+url = ver = None
+for u in ("http://%s/api_jsonrpc.php" % srv, "http://%s/zabbix/api_jsonrpc.php" % srv, "http://%s:8080/api_jsonrpc.php" % srv):
+    try:
+        ver = call(u, "apiinfo.version", {}); url = u; break
+    except Exception:
+        pass
+if not url:
+    print("[WARN] Zabbix web/API not reachable at http://%s/ ; add the host in the web page." % srv); sys.exit(1)
+mj, mn = (int(x) for x in ver.split(".")[:2]); legacy = (mj, mn) < (6, 4)
+try:
+    token = call(url, "user.login", {("username" if (mj, mn) >= (5, 4) else "user"): "Admin", "password": os.environ["ZPW"]})
+except RuntimeError:
+    print("[WARN] Zabbix login failed for Admin (wrong password?). Host not added."); sys.exit(1)
+iface = {"type": 1, "main": 1, "useip": 1, "ip": ip, "dns": "", "port": "10050"}
+h = call(url, "host.get", {"filter": {"host": [name]}, "output": ["hostid"], "selectParentTemplates": ["host"], "selectInterfaces": ["interfaceid", "type", "main", "ip"]})
+if h:
+    h = h[0]; hid = h["hostid"]
+    main = [i for i in h["interfaces"] if i["type"] == "1" and i["main"] == "1"]
+    if main:
+        call(url, "hostinterface.update", {"interfaceid": main[0]["interfaceid"], "ip": ip, "useip": 1})
+    else:
+        iface["hostid"] = hid; call(url, "hostinterface.create", iface)
+    has = [t["host"] for t in h["parentTemplates"] if t["host"].startswith(kind + " by Zabbix agent")]
+    if not has:
+        for t in TEMPLATES:
+            r = call(url, "template.get", {"filter": {"host": [t]}, "output": ["templateid"]})
+            if r:
+                call(url, "host.massadd", {"hosts": [{"hostid": hid}], "templates": [{"templateid": r[0]["templateid"]}]}); has = [t]; break
+    print("[OK] Host '%s' already existed in Zabbix: interface set to %s, template %s" % (name, ip, ", ".join(has) or "-"))
+else:
+    g = call(url, "hostgroup.get", {"filter": {"name": [GROUP]}, "output": ["groupid"]})
+    gid = g[0]["groupid"] if g else call(url, "hostgroup.create", {"name": GROUP})["groupids"][0]
+    tid = tname = None
+    for t in TEMPLATES:
+        r = call(url, "template.get", {"filter": {"host": [t]}, "output": ["templateid"]})
+        if r: tid, tname = r[0]["templateid"], t; break
+    params = {"host": name, "groups": [{"groupid": gid}], "interfaces": [iface]}
+    if tid: params["templates"] = [{"templateid": tid}]
+    call(url, "host.create", params)
+    print("[OK] Host '%s' added to Zabbix (group '%s', template '%s', IP %s)" % (name, GROUP, tname, ip))
+try: call(url, "user.logout", [])
+except Exception: pass
+PY
 }
 
 # ---------- Wazuh agent ----------
@@ -222,6 +324,15 @@ EOF
   sleep 3
   if systemctl is-active --quiet wazuh-agent; then ok "wazuh-agent is running"; else warn "wazuh-agent not running: tail /var/ossec/logs/ossec.log"; fi
   grep -m1 '<address>' "$conf" || true
+  # Wait for enrollment + connection to the manager (normally a few seconds)
+  local i
+  for i in $(seq 1 30); do
+    if grep -q "Connected to the server" /var/ossec/logs/ossec.log 2>/dev/null && tail -n 50 /var/ossec/logs/ossec.log | grep -q "Connected to the server"; then
+      ok "Wazuh agent connected to the manager ${WAZUH_MANAGER}"; break
+    fi
+    sleep 2
+  done
+  [ "$i" -lt 30 ] || warn "Not connected yet. Check: sudo tail -n 30 /var/ossec/logs/ossec.log"
   # Hold the package so a routine 'update' cannot make the agent newer than the manager
   if [ "$FAMILY" = deb ]; then apt-mark hold wazuh-agent >/dev/null 2>&1 || true
   else grep -q 'exclude=wazuh-agent' /etc/yum.conf 2>/dev/null || { [ "$PM" = dnf ] && echo 'excludepkgs=wazuh-agent' >> /etc/dnf/dnf.conf || true; }
@@ -235,10 +346,8 @@ say "Done"
 cat <<EOF
 
 Next steps
-  Zabbix : the host '${AGENT_NAME}' appears by itself in Monitoring > Hosts
-           within 1-2 minutes (needs setup-autoreg.sh run once on the server).
-           Without it: Data collection > Hosts > Create host, Host name = ${AGENT_NAME},
-           template "Linux by Zabbix agent active"
+  Zabbix : open Monitoring > Hosts and look for '${AGENT_NAME}' (IP ${MY_IP}).
+           The ZBX icon turns green within 1-2 minutes.
   Wazuh  : Dashboard > Agents > '${AGENT_NAME}' should be Active within ~1 minute
 
 Log: ${LOG}
