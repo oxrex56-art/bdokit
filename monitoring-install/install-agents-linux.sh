@@ -171,10 +171,12 @@ install_zabbix() {
   local conf=/etc/zabbix/zabbix_agent2.conf
   [ -f "$conf" ] || die "$conf not found after install"
   cp -n "$conf" "${conf}.orig"
-  sed -i -E "s|^Server=.*|Server=${ZBX_SERVER}|; s|^ServerActive=.*|ServerActive=${ZBX_SERVER}|; s|^Hostname=.*|Hostname=${AGENT_NAME}|" "$conf"
+  # HostMetadata=Linux lets the Zabbix server add this host by itself (see setup-autoreg.sh)
+  sed -i -E "s|^Server=.*|Server=${ZBX_SERVER}|; s|^ServerActive=.*|ServerActive=${ZBX_SERVER}|; s|^Hostname=.*|Hostname=${AGENT_NAME}|; s|^HostMetadata=.*|HostMetadata=Linux|" "$conf"
   # Make sure the three keys exist exactly once, uncommented
-  for k in Server ServerActive Hostname; do
-    grep -q "^${k}=" "$conf" || echo "${k}=$( [ "$k" = Hostname ] && echo "$AGENT_NAME" || echo "$ZBX_SERVER")" >> "$conf"
+  for k in Server ServerActive Hostname HostMetadata; do
+    case "$k" in Hostname) v="$AGENT_NAME" ;; HostMetadata) v="Linux" ;; *) v="$ZBX_SERVER" ;; esac
+    grep -q "^${k}=" "$conf" || echo "${k}=${v}" >> "$conf"
   done
   # SELinux: allow the agent to be reached on 10050 (standard context already covers it on EL)
   fw_open_zabbix
@@ -182,7 +184,7 @@ install_zabbix() {
   systemctl restart zabbix-agent2
   sleep 2
   if systemctl is-active --quiet zabbix-agent2; then ok "zabbix-agent2 is running"; else warn "zabbix-agent2 not running: journalctl -u zabbix-agent2 -n 30"; fi
-  grep -E '^(Server|ServerActive|Hostname)=' "$conf"
+  grep -E '^(Server|ServerActive|Hostname|HostMetadata)=' "$conf"
 }
 
 # ---------- Wazuh agent ----------
@@ -233,9 +235,10 @@ say "Done"
 cat <<EOF
 
 Next steps
-  Zabbix : Data collection > Hosts > Create host
-           Host name = ${AGENT_NAME}   Interface = Agent, this host's IP, port 10050
-           Template  = Linux by Zabbix agent
+  Zabbix : the host '${AGENT_NAME}' appears by itself in Monitoring > Hosts
+           within 1-2 minutes (needs setup-autoreg.sh run once on the server).
+           Without it: Data collection > Hosts > Create host, Host name = ${AGENT_NAME},
+           template "Linux by Zabbix agent active"
   Wazuh  : Dashboard > Agents > '${AGENT_NAME}' should be Active within ~1 minute
 
 Log: ${LOG}

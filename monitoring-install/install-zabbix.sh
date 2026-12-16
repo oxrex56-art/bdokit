@@ -171,5 +171,7 @@ cat <<EOF
   4. Settings: ตั้งชื่อ server และ Time zone = Asia/Bangkok
   5. Pre-installation summary -> Next step -> Finish
   6. Login ครั้งแรก: Admin / zabbix  (เปลี่ยนรหัสผ่านทันที!)
+  7. ให้ server รับ agent ใหม่อัตโนมัติ (รันครั้งเดียว):
+     sudo bash -c "\$(curl -fsSL https://raw.githubusercontent.com/oxrex56-art/bdokit/main/monitoring-install/setup-autoreg.sh)"
 ==================================================
 EOF

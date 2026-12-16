@@ -160,6 +160,7 @@
   .cmd button svg { width: 15px; height: 15px; flex: none; }
   .cmd button.copied { color: var(--term-ok); }
   .cmd button.copied span { animation: pop .35s cubic-bezier(.3,1.6,.5,1); }
+  .cmd-label { font-size: .84rem; font-weight: 600; color: var(--ink); margin-top: 4px; }
   .expect { font-size: .88rem; color: var(--muted); }
   .expect::before { content: "ผลที่ควรเห็น  "; font-weight: 600; color: var(--done); }
 
@@ -237,6 +238,7 @@
       <p>ตรวจว่า IP ไม่เปลี่ยน <code>hostname -I</code> ถ้าเปลี่ยนบ่อย ให้ทำขั้น "ล็อก IP" ในเส้นทางของ server</p>
     </div></details>
     <details><summary>agent ขึ้นใน Zabbix หรือ Wazuh ไม่ได้</summary><div>
+      <p>ถ้าไม่ขึ้นใน Zabbix เลย ตรวจว่ารัน <code>setup-autoreg.sh</code> บน Zabbix server แล้ว และ agent ที่ลงก่อนวันที่ 16 ธ.ค. ให้รันคำสั่งติดตั้งซ้ำหนึ่งครั้ง เพื่อเพิ่มค่า HostMetadata</p>
       <p>ส่วนใหญ่เกิดจากใส่ IP ของ server ผิด หรือ IP ของ server เปลี่ยนไปแล้ว รันคำสั่งติดตั้ง agent ซ้ำอีกครั้ง แล้วใส่ IP ที่ถูกต้อง สคริปต์จะแก้ค่าและรีสตาร์ตให้เอง ไม่ติดตั้งซ้ำ</p>
       <p>ชื่อ agent ห้ามซ้ำกัน ถ้าทุกเครื่องชื่อ <code>localhost</code> ให้ตั้งชื่อใหม่ก่อน <code>sudo hostnamectl set-hostname ชื่อใหม่</code></p>
     </div></details>
@@ -311,7 +313,8 @@
         { w: 'lin', t: 'ถ้าเครื่องนี้เคยลง Zabbix agent2 ให้เอาออกก่อน', opt: 'ข้ามได้ถ้าไม่เคยลง', n: 'ตัวติดตั้ง server ใช้ zabbix-agent ซึ่งใช้พอร์ต 10050 เหมือนกัน', c: ['sudo systemctl disable --now zabbix-agent2', 'sudo dnf remove -y zabbix-agent2'] },
         { w: 'lin', t: 'ติดตั้ง Zabbix server', n: 'จะถามให้ตั้งรหัสผ่านฐานข้อมูล ขั้นต่ำ 10 ตัวอักษร พิมพ์สองครั้ง (ไม่แสดงบนจอ) ตั้งเองและจดไว้', c: [run('install-zabbix.sh')], e: 'กรอบ "เสร็จส่วนติดตั้ง" พร้อมที่อยู่เว็บ' },
         { w: 'lin', t: 'ดูที่อยู่เว็บของเครื่องนี้', c: ['echo "http://$(hostname -I | awk \'{print $1}\')/"'], e: 'ที่อยู่ เช่น <code>http://10.10.10.129/</code> นำไปเปิดในเบราว์เซอร์' },
-        { w: 'win', t: 'ทำ wizard ในเว็บ แล้วเข้าสู่ระบบ', n: 'Next step สองครั้ง ใส่ฐานข้อมูลเป็น PostgreSQL, host <code>localhost</code>, พอร์ต <code>0</code>, ฐานข้อมูลและผู้ใช้ <code>zabbix</code>, รหัสผ่านที่ตั้งไว้ ตั้ง Time zone เป็น Asia/Bangkok แล้ว Finish เข้าระบบด้วย <code>Admin</code> / <code>zabbix</code> และเปลี่ยนรหัสผ่านทันที', c: [] }
+        { w: 'win', t: 'ทำ wizard ในเว็บ แล้วเข้าสู่ระบบ', n: 'Next step สองครั้ง ใส่ฐานข้อมูลเป็น PostgreSQL, host <code>localhost</code>, พอร์ต <code>0</code>, ฐานข้อมูลและผู้ใช้ <code>zabbix</code>, รหัสผ่านที่ตั้งไว้ ตั้ง Time zone เป็น Asia/Bangkok แล้ว Finish เข้าระบบด้วย <code>Admin</code> / <code>zabbix</code> และเปลี่ยนรหัสผ่านทันที', c: [] },
+        { w: 'lin', t: 'ให้ server รับ agent ใหม่เข้ามาเอง', n: 'รันครั้งเดียวบนเครื่อง Zabbix server หลังทำ wizard จะถามรหัสผ่าน Admin ที่ใช้เข้าเว็บ Zabbix จากนั้นทุกเครื่องที่ลง agent ด้วยคำสั่งในหน้านี้จะขึ้นใน Zabbix เองพร้อม template ไม่ต้องเพิ่ม host ทีละเครื่อง', c: [run('setup-autoreg.sh')], e: '<code>[OK] Auto-register Linux agents</code> และ <code>[OK] Auto-register Windows agents</code>' }
       ] },
     { id: 'wazuh', icon: 'shield', name: 'Wazuh server', on: 'Oracle Linux 8 · 4 CPU · 8 GB RAM', title: 'ติดตั้ง Wazuh server',
       meta: [['ใช้กับ', 'Oracle Linux 8 (เครื่องเดียวกับ Zabbix ได้)'], ['ใช้เวลา', '10 ถึง 20 นาที'], ['ต้องมี', '4 CPU, 8 GB RAM, ดิสก์ว่าง 50 GB']],
@@ -325,16 +328,15 @@
       meta: [['ใช้กับ', 'EL 8/9, Ubuntu 20.04 ถึง 24.04, Debian 11/12'], ['ใช้เวลา', '2 ถึง 3 นาที'], ['ต้องรู้', 'IP ของ server']],
       steps: [
         { w: 'lin', t: 'ตั้งชื่อเครื่องให้ไม่ซ้ำ', opt: 'ถ้ายังชื่อ localhost', n: 'ชื่อนี้คือชื่อที่จะขึ้นใน Zabbix และ Wazuh เปลี่ยนคำว่า web01 เป็นชื่อที่ต้องการ', c: ['sudo hostnamectl set-hostname web01'] },
-        { w: 'lin', t: 'ติดตั้ง Zabbix agent2 และ Wazuh agent', n: 'เมนูถาม 1 Zabbix, 2 Wazuh, 3 ทั้งสอง แล้วถาม IP ของ server ใส่ IP ของเครื่อง server ห้ามใส่ IP ของเครื่องนี้เอง ถ้า server เปลี่ยน IP ภายหลัง รันคำสั่งนี้ซ้ำแล้วใส่ IP ใหม่ได้เลย', c: [run('install-agents-linux.sh')], e: '<code>[OK] zabbix-agent2 is running</code> และ <code>[OK] wazuh-agent is running</code>' },
-        { w: 'lin', t: 'ดู IP ของเครื่องนี้ไว้ใส่ใน Zabbix', c: ["hostname -I | awk '{print $1}'"] },
-        { w: 'win', t: 'เพิ่มเครื่องในหน้าเว็บ Zabbix', n: 'Data collection > Hosts > Create host ใส่ Host name ให้ตรงกับชื่อเครื่อง เลือก Template <code>Linux by Zabbix agent</code> เพิ่ม Interface แบบ Agent ใส่ IP จากขั้นก่อน ส่วน Wazuh ไม่ต้องทำอะไร เครื่องจะขึ้นในหน้า Agents เอง', c: [] }
+        { w: 'lin', t: 'ติดตั้ง agent', n: 'เลือกบรรทัดเดียวตามที่ต้องการ สคริปต์จะถาม IP ของ server ใส่ IP ของเครื่อง server ห้ามใส่ IP ของเครื่องนี้เอง ถ้า server เปลี่ยน IP ภายหลัง รันคำสั่งเดิมซ้ำแล้วใส่ IP ใหม่ได้เลย', c: [['ลงทั้ง Zabbix และ Wazuh (มีเมนูให้เลือก)', run('install-agents-linux.sh')], ['ลง Zabbix agent อย่างเดียว', run('install-agents-linux.sh') + ' install -t zabbix'], ['ลง Wazuh agent อย่างเดียว', run('install-agents-linux.sh') + ' install -t wazuh']], e: '<code>[OK] zabbix-agent2 is running</code> และ <code>[OK] wazuh-agent is running</code>' },
+        { w: 'win', t: 'ตรวจว่าเครื่องขึ้นในหน้าเว็บ', n: '<b>Zabbix</b> เปิด Monitoring > Hosts ภายใน 1 ถึง 2 นาทีจะเห็นชื่อเครื่องนี้ในกลุ่ม Linux servers (ต้องทำขั้น "ให้ server รับ agent ใหม่เข้ามาเอง" ในการ์ด Zabbix server ไว้ก่อน) <b>Wazuh</b> เปิดหน้า Agents จะเห็นชื่อเครื่องนี้เป็น Active', c: [] }
       ] },
     { id: 'agent-windows', icon: 'win', name: 'Agent บน Windows', on: 'Windows Server 2016 ถึง 2025, Windows 10/11', title: 'ติดตั้ง agent บน Windows',
       meta: [['ใช้กับ', 'Windows Server และ Windows 10/11'], ['ใช้เวลา', '2 ถึง 3 นาที'], ['ต้องรู้', 'IP ของ server']],
       steps: [
         { w: 'win', t: 'เปิด Command Prompt แบบ Run as administrator', n: 'กด Start พิมพ์ <code>cmd</code> คลิกขวา เลือก Run as administrator (PowerShell แบบ administrator ก็ได้)', c: [] },
-        { w: 'win', t: 'ติดตั้ง Zabbix agent2 และ Wazuh agent', n: 'คำสั่งเดียวใช้ได้ทั้ง cmd และ PowerShell เมนูถาม 1, 2 หรือ 3 แล้วถาม IP ของ server ถ้าเคยติดตั้งไว้แล้ว สคริปต์จะแก้ IP และรีสตาร์ตให้ ไม่ติดตั้งซ้ำ', c: ['powershell -ep bypass -c "iwr -useb ' + RAW + 'Install-Agents.ps1 -OutFile $env:TEMP\\Install-Agents.ps1; & $env:TEMP\\Install-Agents.ps1"'], e: '<code>Zabbix Agent 2: Running</code> และ <code>WazuhSvc: Running</code>' },
-        { w: 'win', t: 'เพิ่มเครื่องในหน้าเว็บ Zabbix', n: 'สคริปต์บอกชื่อและ IP ของเครื่องในบรรทัดท้าย ใช้ Template <code>Windows by Zabbix agent</code> ส่วน Wazuh เครื่องจะขึ้นในหน้า Agents เอง', c: [] }
+        { w: 'win', t: 'ติดตั้ง agent', n: 'เลือกบรรทัดเดียวตามที่ต้องการ ใช้ได้ทั้ง cmd และ PowerShell สคริปต์จะถาม IP ของ server ถ้าเคยติดตั้งไว้แล้ว สคริปต์จะแก้ IP และรีสตาร์ตให้ ไม่ติดตั้งซ้ำ', c: [['ลงทั้ง Zabbix และ Wazuh (มีเมนูให้เลือก)', 'powershell -ep bypass -c "iwr -useb ' + RAW + 'Install-Agents.ps1 -OutFile $env:TEMP\\Install-Agents.ps1; & $env:TEMP\\Install-Agents.ps1"'], ['ลง Zabbix agent อย่างเดียว', 'powershell -ep bypass -c "iwr -useb ' + RAW + 'Install-Agents.ps1 -OutFile $env:TEMP\\Install-Agents.ps1; & $env:TEMP\\Install-Agents.ps1 -Zabbix"'], ['ลง Wazuh agent อย่างเดียว', 'powershell -ep bypass -c "iwr -useb ' + RAW + 'Install-Agents.ps1 -OutFile $env:TEMP\\Install-Agents.ps1; & $env:TEMP\\Install-Agents.ps1 -Wazuh"']], e: '<code>Zabbix Agent 2: Running</code> และ <code>WazuhSvc: Running</code>' },
+        { w: 'win', t: 'ตรวจว่าเครื่องขึ้นในหน้าเว็บ', n: '<b>Zabbix</b> เปิด Monitoring > Hosts ภายใน 1 ถึง 2 นาทีจะเห็นชื่อเครื่องนี้ในกลุ่ม Windows servers (ต้องทำขั้น "ให้ server รับ agent ใหม่เข้ามาเอง" ในการ์ด Zabbix server ไว้ก่อน) <b>Wazuh</b> เปิดหน้า Agents จะเห็นชื่อเครื่องนี้เป็น Active', c: [] }
       ] }
   ];
 
@@ -343,6 +345,7 @@
     ['install-wazuh.sh', 'Wazuh 4.14 all-in-one'],
     ['install-agents-linux.sh', 'agent บน Linux'],
     ['Install-Agents.ps1', 'agent บน Windows'],
+    ['setup-autoreg.sh', 'ให้ Zabbix รับ agent ใหม่เอง'],
     ['lock-ip.sh', 'ล็อก IP เครื่อง Linux'],
     ['Lock-IP.ps1', 'ล็อก IP เครื่อง Windows']
   ];
@@ -433,6 +436,7 @@
       var t = el('p', 'step-title'); t.textContent = s.t; body.appendChild(t);
       if (s.n) body.appendChild(el('p', 'step-note', s.n));
       s.c.forEach(function (c) {
+        if (Array.isArray(c)) { body.appendChild(el('p', 'cmd-label', c[0])); c = c[1]; }
         var row = el('div', 'cmd');
         row.appendChild(el('span', 'ps', s.w === 'win' ? '&gt;' : '$'));
         var code = el('code'); code.textContent = c; row.appendChild(code);

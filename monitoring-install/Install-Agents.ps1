@@ -6,6 +6,8 @@
 # Run as Administrator. One line, works in cmd or PowerShell:
 #   powershell -ep bypass -c "iwr -useb https://raw.githubusercontent.com/oxrex56-art/bdokit/main/monitoring-install/Install-Agents.ps1 -OutFile $env:TEMP\Install-Agents.ps1; & $env:TEMP\Install-Agents.ps1"
 #
+# Only one product:  add -Zabbix or -Wazuh at the end of the one-line command above.
+#
 # Non-interactive:
 #   .\Install-Agents.ps1 -Zabbix -Wazuh -ZabbixServer 10.10.10.129 -WazuhManager 10.10.10.129
 #
@@ -115,7 +117,8 @@ function Set-ZabbixConfig([string]$Server) {
     if (-not (Test-Path $ZabbixConf)) { throw "Config not found: $ZabbixConf" }
     Copy-Item $ZabbixConf "$ZabbixConf.bak" -Force
     $lines = [IO.File]::ReadAllLines($ZabbixConf)
-    $want = [ordered]@{ Server = $Server; ServerActive = $Server; Hostname = $AgentName }
+    # HostMetadata=Windows lets the Zabbix server add this host by itself (see setup-autoreg.sh)
+    $want = [ordered]@{ Server = $Server; ServerActive = $Server; Hostname = $AgentName; HostMetadata = 'Windows' }
     $seen = @{}
     $out = foreach ($l in $lines) {
         $hit = $null
@@ -142,7 +145,7 @@ function Install-ZabbixAgent2([string]$Server) {
     } else {
         $msi = Get-Msi $ZabbixMsiUrl 'zabbix_agent2-6.4*-windows-amd64-openssl.msi'
         Confirm-Signature $msi
-        Invoke-Msi $msi "/qn SERVER=$Server SERVERACTIVE=$Server HOSTNAME=$AgentName" 'zabbix-agent2'
+        Invoke-Msi $msi "/qn SERVER=$Server SERVERACTIVE=$Server HOSTNAME=$AgentName HOSTMETADATA=Windows" 'zabbix-agent2'
     }
     Set-ZabbixConfig $Server
 
@@ -209,7 +212,12 @@ try {
     $myIp = (Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
              Where-Object { $_.IPAddress -notmatch '^(127\.|169\.254\.)' } | Select-Object -First 1).IPAddress
     Step 'Next'
-    if ($Zabbix) { Say "Zabbix: Data collection > Hosts > Create host. Host name = $AgentName, Agent interface IP = $myIp, template 'Windows by Zabbix agent'" }
+    if ($Zabbix) {
+        Say "Zabbix: '$AgentName' appears by itself in Monitoring > Hosts within 1-2 minutes"
+        Say "        (needs setup-autoreg.sh run once on the Zabbix server)."
+        Say "        Without it: Data collection > Hosts > Create host, Host name = $AgentName, IP = $myIp,"
+        Say "        template 'Windows by Zabbix agent active'"
+    }
     if ($Wazuh)  { Say "Wazuh : Agents page should show '$AgentName' as Active within a minute" }
     Say "`nDone" 'Green'
 } catch {
