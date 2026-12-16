@@ -12,19 +12,45 @@
 # Optional: ZBX_URL=http://host:port/api_jsonrpc.php to point at a different URL.
 set -euo pipefail
 
+# language: Thai when the terminal can show it (the black VM console cannot)
+if [ -n "${KIT_LANG:-}" ]; then [ "$KIT_LANG" = th ] && TH=1 || TH=0
+elif [ "${TERM:-}" != linux ] && locale charmap 2>/dev/null | grep -qi '^utf-\?8$'; then TH=1
+else TH=0; fi
+t() { if [ "$TH" = 1 ]; then printf '%s' "$2"; else printf '%s' "$1"; fi; }
+explain() {
+  printf '\n\033[1;33m  ┌─ %s\033[0m\n' "$(t "What to type" "ต้องใส่อะไร")"
+  while IFS= read -r l; do printf '\033[1;33m  │\033[0m %s\n' "$l"; done <<<"$(t "$1" "$2")"
+  printf '\033[1;33m  └─\033[0m\n'
+}
+
 PY=""
 for c in /usr/libexec/platform-python python3; do
   if command -v "$c" >/dev/null 2>&1; then PY="$c"; break; fi
 done
 [ -n "$PY" ] || { echo "Python not found (needed to talk to the Zabbix API)"; exit 1; }
 
-if [ -z "${ZPW:-}" ]; then
+ask_pw() {
   [ -t 0 ] || { echo "Run in a terminal (it asks for the Zabbix Admin password)"; exit 1; }
-  read -rsp "Zabbix web password for user Admin: " ZPW; echo
-fi
-export ZPW ZBX_URL="${ZBX_URL:-}"
+  explain \
+"Zabbix Admin password: the password you use to log in to the Zabbix web page
+with the user name Admin (if nobody changed it yet: zabbix).
+- Not the root password and not the database password.
+- Used once to create the auto-registration rules; it is not saved.
+- Nothing appears on screen while you type; that is normal." \
+"รหัสผ่าน Admin ของ Zabbix: คือรหัสที่ใช้ล็อกอินหน้าเว็บ Zabbix ด้วยชื่อผู้ใช้ Admin
+(ถ้ายังไม่เคยเปลี่ยน รหัสคือ zabbix)
+- ไม่ใช่รหัส root และไม่ใช่รหัสฐานข้อมูล
+- ใช้ครั้งเดียวเพื่อสร้างกฎรับเครื่องใหม่อัตโนมัติ ไม่บันทึกเก็บไว้
+- ตอนพิมพ์จะไม่เห็นตัวอักษรขึ้นบนจอ เป็นเรื่องปกติ"
+  read -rsp "$(t "Zabbix Admin password: " "รหัสผ่าน Admin ของ Zabbix: ")" ZPW; echo
+}
+[ -n "${ZPW:-}" ] || ask_pw
+export ZBX_URL="${ZBX_URL:-}"
 
-"$PY" - <<'PYEOF'
+tries=0
+while true; do
+rc=0
+ZPW="$ZPW" "$PY" - <<'PYEOF' || rc=$?
 import json, os, sys, urllib.request
 
 urls = [os.environ["ZBX_URL"]] if os.environ.get("ZBX_URL") else [
@@ -71,7 +97,7 @@ try:
     token = call(url, "user.login", {user_key: "Admin", "password": os.environ["ZPW"]})
 except RuntimeError as e:
     print("[ERROR] Login failed for Admin. Check the password you use on the Zabbix web page.")
-    sys.exit(1)
+    sys.exit(3)
 
 def group_id(name):
     g = call(url, "hostgroup.get", {"filter": {"name": [name]}, "output": ["groupid"]})
@@ -127,3 +153,8 @@ if ok:
     print("pick up HostMetadata and register.")
 sys.exit(0 if ok else 1)
 PYEOF
+if [ $rc -eq 3 ] && [ -t 0 ] && [ $tries -lt 2 ]; then
+  tries=$((tries + 1)); echo "$(t "Wrong password, try again" "รหัสไม่ถูก ลองใหม่") ($tries/2)"; ask_pw; continue
+fi
+exit $rc
+done

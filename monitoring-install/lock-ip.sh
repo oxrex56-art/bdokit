@@ -41,6 +41,11 @@ fi
 
 if [ $YES -eq 0 ]; then
   [ -t 0 ] || die "No terminal to ask on; run again with -y"
+  if [ "${TERM:-}" != linux ] && locale charmap 2>/dev/null | grep -qi '^utf-\?8$' && [ "${KIT_LANG:-th}" = th ]; then
+    printf '\033[1;33m  ┌─ ต้องใส่อะไร\n  │ ปกติเครื่องได้ IP จาก DHCP ซึ่งอาจเปลี่ยนเลขได้หลังรีสตาร์ท ทำให้ agent หา server ไม่เจอ\n  │ ถ้าตอบ y เครื่องนี้จะใช้ IP %s ตามด้านบนตลอดไป (ค่าอื่นๆ เหมือนเดิม)\n  │ ควรทำบนเครื่อง server (Zabbix/Wazuh) พิมพ์ y แล้วกด Enter หรือกด Enter เฉยๆ เพื่อยกเลิก\n  └─\033[0m\n' "${CIDR%/*}"
+  else
+    printf '\033[1;33m  ┌─ What to type\n  │ This machine gets its IP from DHCP, which can change after a restart, and then\n  │ agents cannot find the server. Type y to keep %s (shown above) for good.\n  │ Do this on the server machines (Zabbix/Wazuh). Press Enter alone to cancel.\n  └─\033[0m\n' "${CIDR%/*}"
+  fi
   read -r -p "Keep this machine on ${CIDR%/*} permanently? [y/N] " a
   case "$a" in y|Y|yes|YES) ;; *) echo "Nothing changed."; exit 0 ;; esac
 fi

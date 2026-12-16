@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Monitoring install</title>
-<meta name="claude:search" content="Thai step-by-step install guide with copy buttons for Zabbix 6.4 server, Wazuh 4.14 server, and Zabbix and Wazuh agents on Linux and Windows Server. Pick what to install, then copy one command per line; the commands download the scripts from GitHub and detect or ask for the IP themselves, so nothing needs editing. Tracks finished steps with a progress bar. Also called an install runbook or cheat sheet.">
+<meta name="claude:search" content="Thai step-by-step install guide with copy buttons for Zabbix 8.0 server, Wazuh 4.14 server, and Zabbix and Wazuh agents on Linux and Windows Server. Pick what to install, then copy one command per line; the commands download the scripts from GitHub and detect or ask for the IP themselves, so nothing needs editing. Tracks finished steps with a progress bar. Also called an install runbook or cheat sheet.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
 <style>
@@ -181,6 +181,7 @@
   details[open] summary::after { transform: rotate(225deg); margin-top: 10px; }
   details > div { padding: 0 16px 14px; color: var(--muted); font-size: .93rem; display: grid; gap: 8px; }
   details code { font: .86em var(--font-mono); background: var(--surface-2); padding: 1px 5px; border-radius: 4px; color: var(--ink); }
+  details pre.snip { margin: 0; font: .84rem/1.5 var(--font-mono); background: var(--surface-2); color: var(--ink); padding: 10px 12px; border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
   footer { margin-top: 44px; font-size: .85rem; color: var(--muted); }
 
   @media (prefers-reduced-motion: reduce) {
@@ -192,7 +193,7 @@
 <body>
 <div class="wrap">
   <header>
-    <p class="eyebrow">ESXi · ORACLE LINUX 8 · ZABBIX 6.4 · WAZUH 4.14</p>
+    <p class="eyebrow">ESXi · ORACLE LINUX 8 · ZABBIX 8.0 · WAZUH 4.14</p>
     <h1>ติดตั้งระบบเฝ้าระวัง ทีละคำสั่ง</h1>
     <p class="lead">เริ่มได้ตั้งแต่สร้าง VM บน ESXi ทั้ง Linux และ Windows จนถึงลง agent เลือกว่าจะติดตั้งอะไร แล้วคัดลอกคำสั่งไปวางทีละบรรทัด คำสั่งทุกบรรทัดใช้ได้กับทุกเครื่องเหมือนกันหมด สคริปต์จะดาวน์โหลดจาก GitHub หา IP เอง และถามสิ่งที่ต้องรู้เอง</p>
     <div class="badges">
@@ -242,6 +243,22 @@
       <p>ถ้าไอคอน ZBX เป็นสีเทาหรือแดง ให้รันคำสั่งติดตั้ง agent ซ้ำ ใส่ IP ของ Zabbix server เป็นตัวเลข และใส่รหัส Admin สคริปต์จะแก้ค่าในเครื่องและใน Zabbix ให้ตรงกัน</p>
       <p>ส่วนใหญ่เกิดจากใส่ IP ของ server ผิด หรือ IP ของ server เปลี่ยนไปแล้ว รันคำสั่งติดตั้ง agent ซ้ำอีกครั้ง แล้วใส่ IP ที่ถูกต้อง สคริปต์จะแก้ค่าและรีสตาร์ตให้เอง ไม่ติดตั้งซ้ำ</p>
       <p>ชื่อ agent ห้ามซ้ำกัน ถ้าทุกเครื่องชื่อ <code>localhost</code> ให้ตั้งชื่อใหม่ก่อน <code>sudo hostnamectl set-hostname ชื่อใหม่</code></p>
+    </div></details>
+    <details><summary>ลืมรหัสผ่าน Admin ของเว็บ Zabbix</summary><div>
+      <p>บนเครื่อง Zabbix server รันคำสั่งนี้ รหัส Admin จะกลับเป็น <code>zabbix</code> แล้วล็อกอินและเปลี่ยนรหัสใหม่ทันที</p>
+      <pre class="snip">sudo -u postgres psql zabbix -c "UPDATE users SET passwd='\$2y\$10\$92nDno4n0Zm7Ej7Jfsz8WukBfgSS/U0QkIuu8WkJPihXBb2A1UrEK' WHERE username='Admin';"</pre>
+    </div></details>
+    <details><summary>ลืมรหัสผ่านฐานข้อมูล Zabbix</summary><div>
+      <p>รันคำสั่งติดตั้ง Zabbix server ซ้ำบนเครื่องเดิม ใส่รหัสใหม่ สคริปต์จะตั้งรหัสใหม่ให้ฐานข้อมูล ไฟล์ตั้งค่า server และไฟล์ตั้งค่าเว็บให้ตรงกัน ข้อมูลเดิมไม่หาย</p>
+    </div></details>
+    <details><summary>ลืมรหัสผ่าน root ของเครื่อง Linux</summary><div>
+      <p>รีสตาร์ต VM ใน ESXi หยุดที่เมนู GRUB กด <code>e</code> เติม <code> rd.break</code> ท้ายบรรทัดที่ขึ้นต้นด้วย <code>linux</code> กด Ctrl+X แล้วพิมพ์ทีละบรรทัด</p>
+      <pre class="snip">mount -o remount,rw /sysroot
+chroot /sysroot
+passwd root
+touch /.autorelabel
+exit
+exit</pre>
     </div></details>
     <details><summary>ลืมรหัสผ่าน admin ของ Wazuh</summary><div>
       <p>ใช้คำสั่งในขั้นสุดท้ายของเส้นทาง Wazuh server ระวังตัวที่หน้าตาคล้ายกัน เช่น เลข 0 กับตัว O และตัว l กับ I</p>
@@ -312,9 +329,9 @@
       steps: [
         { w: 'lin', t: 'ล็อก IP ของเครื่องไว้', opt: 'แนะนำ', n: 'สคริปต์จะหา IP ปัจจุบัน gateway และ DNS เอง แสดงให้ดูแล้วถาม y/N ป้องกัน IP เปลี่ยนเองแล้ว agent ทุกตัวหลุด', c: [run('lock-ip.sh')], e: 'Locked: ตามด้วย IP ของเครื่อง' },
         { w: 'lin', t: 'ถ้าเครื่องนี้เคยลง Zabbix agent2 ให้เอาออกก่อน', opt: 'ข้ามได้ถ้าไม่เคยลง', n: 'ตัวติดตั้ง server ใช้ zabbix-agent ซึ่งใช้พอร์ต 10050 เหมือนกัน', c: ['sudo systemctl disable --now zabbix-agent2', 'sudo dnf remove -y zabbix-agent2'] },
-        { w: 'lin', t: 'ติดตั้ง Zabbix server', n: 'จะถามให้ตั้งรหัสผ่านฐานข้อมูล ขั้นต่ำ 10 ตัวอักษร พิมพ์สองครั้ง (ไม่แสดงบนจอ) ตั้งเองและจดไว้', c: [run('install-zabbix.sh')], e: 'กรอบ "เสร็จส่วนติดตั้ง" พร้อมที่อยู่เว็บ' },
+        { w: 'lin', t: 'ติดตั้ง Zabbix server', n: 'ทุกคำถามมีกรอบสีเหลือง <b>ต้องใส่อะไร</b> อธิบายไว้ก่อน<br><b>รหัสผ่านฐานข้อมูล</b> ให้ตั้งรหัสใหม่ขึ้นมาเอง ไม่ใช่รหัส root ยาวอย่างน้อย 10 ตัว พิมพ์สองครั้ง ตอนพิมพ์จะไม่เห็นตัวอักษร จดไว้ เพราะต้องใส่อีกครั้งในหน้าเว็บขั้น Configure DB connection<br><b>ถ้าเครื่องนี้มี Zabbix 6.4 อยู่แล้ว</b> สคริปต์จะถามว่าจะอัปเกรดเป็น 8.0 ไหม พิมพ์ <code>y</code> สคริปต์สำรองฐานข้อมูลไว้ที่ <code>/root/zabbix-backup-วันเวลา</code> ก่อน ข้อมูล host และรหัส Admin เดิมอยู่ครบ ไม่ต้องทำ wizard ใหม่', c: [run('install-zabbix.sh')], e: 'กรอบ "เสร็จส่วนติดตั้ง" (หรือ "อัปเกรดเสร็จ") พร้อมที่อยู่เว็บและ IP ของ server' },
         { w: 'lin', t: 'ดูที่อยู่เว็บของเครื่องนี้', c: ['echo "http://$(hostname -I | awk \'{print $1}\')/"'], e: 'ที่อยู่ เช่น <code>http://10.10.10.129/</code> นำไปเปิดในเบราว์เซอร์' },
-        { w: 'win', t: 'ทำ wizard ในเว็บ แล้วเข้าสู่ระบบ', n: 'Next step สองครั้ง ใส่ฐานข้อมูลเป็น PostgreSQL, host <code>localhost</code>, พอร์ต <code>0</code>, ฐานข้อมูลและผู้ใช้ <code>zabbix</code>, รหัสผ่านที่ตั้งไว้ ตั้ง Time zone เป็น Asia/Bangkok แล้ว Finish เข้าระบบด้วย <code>Admin</code> / <code>zabbix</code> และเปลี่ยนรหัสผ่านทันที', c: [] },
+        { w: 'win', t: 'ทำ wizard ในเว็บ แล้วเข้าสู่ระบบ', n: 'ข้ามได้ถ้าเพิ่งอัปเกรด<br>Next step สองครั้ง ใส่ฐานข้อมูลเป็น PostgreSQL, host <code>localhost</code>, พอร์ต <code>0</code>, ฐานข้อมูลและผู้ใช้ <code>zabbix</code>, <b>Password</b> = รหัสฐานข้อมูลที่ตั้งตอนรันสคริปต์ ตั้ง Time zone เป็น Asia/Bangkok แล้ว Finish<br>เข้าระบบด้วย <code>Admin</code> / <code>zabbix</code> (A ตัวใหญ่) แล้วเปลี่ยนรหัสทันทีที่ User settings > Profile<br><b>รหัส Admin นี้</b> คือรหัสที่สคริปต์ติดตั้ง agent จะถาม', c: [] },
         { w: 'lin', t: 'ให้ server รับ agent ใหม่เข้ามาเองโดยไม่ต้องใส่รหัส', opt: 'ไม่บังคับ', n: 'ปกติตอนลง agent สคริปต์จะถามรหัส Admin แล้วเพิ่มเครื่องเข้า Zabbix ให้ทันทีอยู่แล้ว ขั้นนี้ใช้เมื่ออยากให้คนอื่นลง agent ได้โดยไม่ต้องรู้รหัส Admin รันครั้งเดียวบนเครื่อง Zabbix server จะถามรหัสผ่าน Admin ที่ใช้เข้าเว็บ Zabbix', c: [run('setup-autoreg.sh')], e: '<code>[OK] Auto-register Linux agents</code> และ <code>[OK] Auto-register Windows agents</code>' }
       ] },
     { id: 'wazuh', icon: 'shield', name: 'Wazuh server', on: 'Oracle Linux 8 · 4 CPU · 8 GB RAM', title: 'ติดตั้ง Wazuh server',
@@ -326,23 +343,23 @@
         { w: 'lin', t: 'ดูรหัสผ่าน admin ย้อนหลัง', opt: 'เมื่อลืม', c: ['sudo tar -O -xf /root/wazuh-install/wazuh-install-files.tar wazuh-install-files/wazuh-passwords.txt'], e: "บรรทัด <code>indexer_username: 'admin'</code> และรหัสผ่านบรรทัดถัดไป" }
       ] },
     { id: 'agent-linux', icon: 'tux', name: 'Agent บน Linux', on: 'Oracle Linux, RHEL, Rocky, Ubuntu, Debian', title: 'ติดตั้ง agent บนเครื่อง Linux',
-      meta: [['ใช้กับ', 'EL 8/9, Ubuntu 20.04 ถึง 24.04, Debian 11/12'], ['ใช้เวลา', '2 ถึง 3 นาที'], ['ต้องรู้', 'IP ของ server']],
+      meta: [['ใช้กับ', 'EL 8/9, Ubuntu 20.04 ถึง 24.04, Debian 11 ถึง 13'], ['ใช้เวลา', '2 ถึง 3 นาที'], ['ต้องรู้', 'IP ของ server']],
       steps: [
         { w: 'lin', t: 'ตั้งชื่อเครื่องให้ไม่ซ้ำ', opt: 'ถ้ายังชื่อ localhost', n: 'ชื่อนี้คือชื่อที่จะขึ้นใน Zabbix และ Wazuh เปลี่ยนคำว่า web01 เป็นชื่อที่ต้องการ', c: ['sudo hostnamectl set-hostname web01'] },
-        { w: 'lin', t: 'ติดตั้ง agent', n: 'เลือกบรรทัดเดียวตามที่ต้องการ สคริปต์จะถาม 2 อย่าง<br>1. <b>IP ของ server</b> ต้องเป็นตัวเลข เช่น <code>10.10.10.129</code> ห้ามใส่ชื่อ เช่น myHR และห้ามใส่ IP ของเครื่องนี้เอง สคริปต์จะทดสอบให้ก่อนว่าต่อถึง ถ้าต่อไม่ถึงจะให้พิมพ์ใหม่<br>2. <b>รหัสผ่าน Admin ของเว็บ Zabbix</b> เพื่อเพิ่มเครื่องนี้เข้า Zabbix พร้อม template ให้ทันที ไม่ต้องไปกด Create host เอง (กด Enter ข้ามได้)<br>Wazuh ไม่ต้องใช้รหัส agent จะลงทะเบียนกับ server เองและสคริปต์รอจนต่อติด ถ้า server เปลี่ยน IP ภายหลัง รันคำสั่งเดิมซ้ำแล้วใส่ IP ใหม่ได้เลย', c: [['ลงทั้ง Zabbix และ Wazuh (มีเมนูให้เลือก)', run('install-agents-linux.sh')], ['ลง Zabbix agent อย่างเดียว', run('install-agents-linux.sh') + ' install -t zabbix'], ['ลง Wazuh agent อย่างเดียว', run('install-agents-linux.sh') + ' install -t wazuh']], e: '<code>[OK] zabbix-agent2 is running</code> และ <code>[OK] wazuh-agent is running</code>' },
+        { w: 'lin', t: 'ติดตั้ง agent', n: 'เลือกบรรทัดเดียวตามที่ต้องการ ก่อนแต่ละคำถามจะมีกรอบสีเหลือง <b>ต้องใส่อะไร</b> อธิบายไว้ (ภาษาไทยเมื่อจอแสดงได้ คอนโซลดำของ VM จะเป็นภาษาอังกฤษ)<br>1. <b>เลือก 1, 2 หรือ 3</b> ว่าจะลงอะไร<br>2. <b>ชื่อ agent</b> กด Enter เพื่อใช้ชื่อเครื่อง<br>3. <b>Zabbix server IP</b> = เลข IP ของเครื่องที่ลง Zabbix server (เลขเดียวกับที่ใช้เปิดเว็บ Zabbix) เช่น <code>10.10.10.129</code> ห้ามใส่ชื่อเว็บอย่าง myHR และห้ามใส่ IP ของเครื่องนี้เอง สคริปต์ทดสอบให้ก่อน ถ้าต่อไม่ถึงจะบอกสาเหตุและให้พิมพ์ใหม่<br>4. <b>รหัสผ่าน Admin ของ Zabbix</b> = รหัสที่ใช้ล็อกอินเว็บ Zabbix ด้วยชื่อ Admin (ยังไม่เคยเปลี่ยนคือ <code>zabbix</code>) ไม่ใช่รหัส root ถ้าใส่ผิดจะให้ลองใหม่ได้อีก 2 ครั้ง กด Enter เพื่อข้ามได้<br>5. <b>Wazuh manager IP</b> ถ้าอยู่เครื่องเดียวกับ Zabbix กด Enter ได้เลย<br>ถ้า Zabbix server ยังเป็น 6.4 สคริปต์จะเสนอลง agent 6.4 ให้ตรงกับ server (กด Enter)<br>Wazuh ไม่ต้องใช้รหัส agent จะลงทะเบียนกับ server เองและสคริปต์รอจนต่อติด ถ้า server เปลี่ยน IP ภายหลัง รันคำสั่งเดิมซ้ำแล้วใส่ IP ใหม่ได้เลย', c: [['ลงทั้ง Zabbix และ Wazuh (มีเมนูให้เลือก)', run('install-agents-linux.sh')], ['ลง Zabbix agent อย่างเดียว', run('install-agents-linux.sh') + ' install -t zabbix'], ['ลง Wazuh agent อย่างเดียว', run('install-agents-linux.sh') + ' install -t wazuh']], e: '<code>[OK] zabbix-agent2 is running</code> และ <code>[OK] wazuh-agent is running</code>' },
         { w: 'win', t: 'ตรวจว่าเครื่องขึ้นในหน้าเว็บ', n: '<b>Zabbix</b> เปิด Monitoring > Hosts จะเห็นชื่อเครื่องนี้ในกลุ่ม Linux servers ไอคอน ZBX จะเป็นสีเขียวภายใน 1 ถึง 2 นาที <b>Wazuh</b> เปิดหน้า Agents จะเห็นชื่อเครื่องนี้เป็น Active', c: [] }
       ] },
     { id: 'agent-windows', icon: 'win', name: 'Agent บน Windows', on: 'Windows Server 2016 ถึง 2025, Windows 10/11', title: 'ติดตั้ง agent บน Windows',
       meta: [['ใช้กับ', 'Windows Server และ Windows 10/11'], ['ใช้เวลา', '2 ถึง 3 นาที'], ['ต้องรู้', 'IP ของ server']],
       steps: [
         { w: 'win', t: 'เปิด Command Prompt แบบ Run as administrator', n: 'กด Start พิมพ์ <code>cmd</code> คลิกขวา เลือก Run as administrator (PowerShell แบบ administrator ก็ได้)', c: [] },
-        { w: 'win', t: 'ติดตั้ง agent', n: 'เลือกบรรทัดเดียวตามที่ต้องการ ใช้ได้ทั้ง cmd และ PowerShell สคริปต์จะถาม 2 อย่าง<br>1. <b>IP ของ server</b> ต้องเป็นตัวเลข เช่น <code>10.10.10.129</code> สคริปต์ทดสอบให้ก่อนว่าต่อถึง<br>2. <b>รหัสผ่าน Admin ของเว็บ Zabbix</b> เพื่อเพิ่มเครื่องนี้เข้า Zabbix พร้อม template ให้ทันที (กด Enter ข้ามได้)<br>ถ้าเคยติดตั้งไว้แล้ว สคริปต์จะแก้ IP และรีสตาร์ตให้ ไม่ติดตั้งซ้ำ', c: [['ลงทั้ง Zabbix และ Wazuh (มีเมนูให้เลือก)', 'powershell -ep bypass -c "iwr -useb ' + RAW + 'Install-Agents.ps1 -OutFile $env:TEMP\\Install-Agents.ps1; & $env:TEMP\\Install-Agents.ps1"'], ['ลง Zabbix agent อย่างเดียว', 'powershell -ep bypass -c "iwr -useb ' + RAW + 'Install-Agents.ps1 -OutFile $env:TEMP\\Install-Agents.ps1; & $env:TEMP\\Install-Agents.ps1 -Zabbix"'], ['ลง Wazuh agent อย่างเดียว', 'powershell -ep bypass -c "iwr -useb ' + RAW + 'Install-Agents.ps1 -OutFile $env:TEMP\\Install-Agents.ps1; & $env:TEMP\\Install-Agents.ps1 -Wazuh"']], e: '<code>Zabbix Agent 2: Running</code> และ <code>WazuhSvc: Running</code>' },
+        { w: 'win', t: 'ติดตั้ง agent', n: 'เลือกบรรทัดเดียวตามที่ต้องการ ใช้ได้ทั้ง cmd และ PowerShell ก่อนแต่ละคำถามจะมีกรอบสีเหลือง <b>What to type</b> อธิบายไว้ (ใน Windows Terminal เป็นภาษาไทย)<br>1. <b>เลือก 1, 2 หรือ 3</b> และ <b>ชื่อ agent</b> (กด Enter เพื่อใช้ชื่อเครื่อง)<br>2. <b>Zabbix server IP</b> = เลข IP ของเครื่องที่ลง Zabbix server เช่น <code>10.10.10.129</code> ห้ามใส่ชื่อเว็บหรือ IP ของเครื่องนี้ สคริปต์ทดสอบให้ก่อน<br>3. <b>Zabbix Admin password</b> = รหัสที่ใช้ล็อกอินเว็บ Zabbix ด้วยชื่อ Admin ไม่ใช่รหัส Windows ตอนพิมพ์จะขึ้น * ใส่ผิดลองใหม่ได้ 2 ครั้ง (กด Enter ข้ามได้)<br>4. <b>Wazuh manager IP</b> กด Enter ถ้าอยู่เครื่องเดียวกับ Zabbix<br>ถ้าเคยลง agent รุ่นเก่า (6.4) ไว้ สคริปต์จะเปลี่ยนเป็น 8.0 ให้ ถ้าลงรุ่นเดียวกันแล้วจะแค่แก้ IP และรีสตาร์ต', c: [['ลงทั้ง Zabbix และ Wazuh (มีเมนูให้เลือก)', 'powershell -ep bypass -c "iwr -useb ' + RAW + 'Install-Agents.ps1 -OutFile $env:TEMP\\Install-Agents.ps1; & $env:TEMP\\Install-Agents.ps1"'], ['ลง Zabbix agent อย่างเดียว', 'powershell -ep bypass -c "iwr -useb ' + RAW + 'Install-Agents.ps1 -OutFile $env:TEMP\\Install-Agents.ps1; & $env:TEMP\\Install-Agents.ps1 -Zabbix"'], ['ลง Wazuh agent อย่างเดียว', 'powershell -ep bypass -c "iwr -useb ' + RAW + 'Install-Agents.ps1 -OutFile $env:TEMP\\Install-Agents.ps1; & $env:TEMP\\Install-Agents.ps1 -Wazuh"']], e: '<code>Zabbix Agent 2: Running</code> และ <code>WazuhSvc: Running</code>' },
         { w: 'win', t: 'ตรวจว่าเครื่องขึ้นในหน้าเว็บ', n: '<b>Zabbix</b> เปิด Monitoring > Hosts จะเห็นชื่อเครื่องนี้ในกลุ่ม Windows servers ไอคอน ZBX จะเป็นสีเขียวภายใน 1 ถึง 2 นาที <b>Wazuh</b> เปิดหน้า Agents จะเห็นชื่อเครื่องนี้เป็น Active', c: [] }
       ] }
   ];
 
   var FILES = [
-    ['install-zabbix.sh', 'Zabbix 6.4 + PostgreSQL 16 + Nginx'],
+    ['install-zabbix.sh', 'Zabbix 8.0 LTS + PostgreSQL 16 + Nginx (อัปเกรดจาก 6.4 ได้)'],
     ['install-wazuh.sh', 'Wazuh 4.14 all-in-one'],
     ['install-agents-linux.sh', 'agent บน Linux'],
     ['Install-Agents.ps1', 'agent บน Windows'],
