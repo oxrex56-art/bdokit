@@ -128,7 +128,7 @@
   .where.win { background: var(--win-bg); color: var(--win); }
   .where.lin { background: var(--lin-bg); color: var(--lin); }
   .where.esx { background: var(--esx-bg); color: var(--esx); }
-  .path.wide { grid-column: 1 / -1; grid-template-columns: auto 1fr; column-gap: 14px; align-items: center; padding: 16px 44px 16px 16px; }
+  .path.wide { grid-column: span 2; grid-template-columns: auto 1fr; column-gap: 14px; align-items: center; padding: 16px 44px 16px 16px; }
   .path.wide svg { grid-row: span 2; width: 34px; height: 34px; }
   .path.wide .start { font-size: .74rem; font-weight: 700; letter-spacing: .06em; color: var(--accent); }
   .shot { margin: 4px 0 2px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface-2); cursor: zoom-in; padding: 0; display: block; width: 100%; max-width: 560px; }
@@ -193,7 +193,7 @@
   <header>
     <p class="eyebrow">ESXi · ORACLE LINUX 8 · ZABBIX 6.4 · WAZUH 4.14</p>
     <h1>ติดตั้งระบบเฝ้าระวัง ทีละคำสั่ง</h1>
-    <p class="lead">เริ่มได้ตั้งแต่สร้าง VM บน ESXi จนถึงลง agent ในเครื่องลูก เลือกว่าจะติดตั้งอะไร แล้วคัดลอกคำสั่งไปวางทีละบรรทัด คำสั่งทุกบรรทัดใช้ได้กับทุกเครื่องเหมือนกันหมด สคริปต์จะดาวน์โหลดจาก GitHub หา IP เอง และถามสิ่งที่ต้องรู้เอง</p>
+    <p class="lead">เริ่มได้ตั้งแต่สร้าง VM บน ESXi ทั้ง Linux และ Windows จนถึงลง agent เลือกว่าจะติดตั้งอะไร แล้วคัดลอกคำสั่งไปวางทีละบรรทัด คำสั่งทุกบรรทัดใช้ได้กับทุกเครื่องเหมือนกันหมด สคริปต์จะดาวน์โหลดจาก GitHub หา IP เอง และถามสิ่งที่ต้องรู้เอง</p>
     <div class="badges">
       <span class="badge"><b>✓</b> ไม่ต้องแก้ IP ในคำสั่ง</span>
       <span class="badge"><b>✓</b> ไม่ต้องส่งไฟล์ข้ามเครื่อง</span>
@@ -265,13 +265,14 @@
     shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.6-3.4 8-8 9-4.6-1-8-4.4-8-9V6l8-3z"/><path d="M8.5 12l2.5 2.5 4.5-5" stroke-linecap="round"/></svg>',
     tux: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M7 9l3 2.5L7 14M12 14h5M9 21h6"/></svg>',
     vm: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="2.5" y="3.5" width="19" height="13" rx="2"/><path d="M8 20.5h8M12 16.5v4"/><path d="M12 6.5l3.5 2v4L12 14.5l-3.5-2v-4z"/></svg>',
+    vmwin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="2.5" y="3.5" width="19" height="13" rx="2"/><path d="M8 20.5h8M12 16.5v4"/><path d="M7.5 7.5l4-.6v3.6h-4zM12.5 6.8l4-.6v4.3h-4zM7.5 11.5h4v3.1l-4-.5zM12.5 11.5h4v3.7l-4-.5z" stroke-width="1.3"/></svg>',
     win: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 5.5l7.5-1v7H3zM12.5 4.2L21 3v8.5h-8.5zM3 13.5h7.5v7L3 19.5zM12.5 13.5H21V21l-8.5-1.2z"/></svg>'
   };
   var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   var COPY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>';
 
   var PATHS = [
-    { id: 'vm', wide: true, icon: 'vm', start: 'ยังไม่มีเครื่อง เริ่มที่นี่', name: 'สร้าง VM และติดตั้ง Oracle Linux 8.10', on: 'บน VMware ESXi ผ่านหน้าเว็บ ใช้เวลาประมาณ 20 ถึง 30 นาที', title: 'สร้าง VM และติดตั้ง Oracle Linux 8.10',
+    { id: 'vm', wide: true, icon: 'vm', start: 'ยังไม่มีเครื่อง Linux เริ่มที่นี่', name: 'สร้าง VM และลง Oracle Linux 8.10', on: 'บน ESXi สำหรับ Zabbix และ Wazuh server · 20 ถึง 30 นาที', title: 'สร้าง VM และติดตั้ง Oracle Linux 8.10',
       meta: [['ใช้กับ', 'VMware ESXi (หน้าเว็บ)'], ['ใช้เวลา', '20 ถึง 30 นาที'], ['ต้องมี', 'ไฟล์ ISO Oracle Linux 8.10 ในโฟลเดอร์ ISO ของ datastore']],
       steps: [
         { w: 'esx', t: 'สร้าง VM ใหม่', n: 'กด <code>Create / Register VM</code> มุมบนซ้าย เลือก <code>Create a new virtual machine</code> แล้วกด Next', img: 'vm-01-create', alt: 'หน้า ESXi ปุ่ม Create / Register VM', c: [] },
@@ -286,6 +287,22 @@
         { w: 'con', t: 'เปิด Terminal', n: 'คลิก <code>Activities</code> มุมซ้ายบน แล้วคลิกไอคอน Terminal (หน้าจอสีดำ) ที่แถบซ้าย หรือคลิกจุดเก้าจุดแล้วหา Terminal ใน Terminal วางคำสั่งด้วย Ctrl+Shift+V', img: 'os-06-apps', alt: 'เมนู Activities และแอปทั้งหมด', c: [] },
         { w: 'lin', t: 'ตรวจว่าออกอินเทอร์เน็ตได้และใช้ sudo ได้', n: 'บรรทัดแรกต้องได้ <code>2 received</code> บรรทัดที่สองจะถามรหัสผ่านของผู้ใช้ ถ้าขึ้น <code>not in the sudoers file</code> แปลว่าลืมติ๊ก administrator ให้รันบรรทัดที่สามแล้วใส่รหัส root จากนั้นออกจากระบบแล้วเข้าใหม่', c: ['ping -c 2 8.8.8.8', 'sudo -v', 'su -c "usermod -aG wheel $USER"'] },
         { w: 'lin', t: 'ล็อก IP ของเครื่องไว้', n: 'สคริปต์หา IP ปัจจุบัน gateway และ DNS เอง แสดงให้ดูแล้วถาม y/N ไม่ต้องตั้ง IP เองในหน้า Settings', c: [run('lock-ip.sh')], e: 'Locked: ตามด้วย IP ของเครื่อง เครื่องพร้อมแล้ว', next: ['zabbix', 'ต่อด้วยการติดตั้ง Zabbix server'] }
+      ] },
+    { id: 'vm-windows', wide: true, icon: 'vmwin', start: 'ยังไม่มีเครื่อง Windows เริ่มที่นี่', name: 'สร้าง VM และลง Windows Server 2022', on: 'บน ESXi สำหรับเครื่องที่จะลง agent · 20 ถึง 30 นาที', title: 'สร้าง VM และติดตั้ง Windows Server 2022',
+      meta: [['ใช้กับ', 'VMware ESXi (หน้าเว็บ)'], ['ใช้เวลา', '20 ถึง 30 นาที'], ['ต้องมี', 'ไฟล์ ISO Windows Server 2022 ในโฟลเดอร์ ISO ของ datastore']],
+      steps: [
+        { w: 'esx', t: 'สร้าง VM ใหม่', n: 'กด <code>Create / Register VM</code> เลือก <code>Create a new virtual machine</code> กด Next', img: 'vm-01-create', alt: 'หน้า ESXi ปุ่ม Create / Register VM', c: [] },
+        { w: 'esx', t: 'ตั้งชื่อและเลือกระบบ', n: 'Name ใส่ชื่อที่ไม่ซ้ำ เช่น <code>win-server</code> Guest OS family เลือก <code>Windows</code> Guest OS version เลือก <code>Microsoft Windows Server 2016 or later (64-bit)</code> กด Next แล้วเลือก <code>datastore1</code> กด Next', c: [] },
+        { w: 'esx', t: 'ตั้งค่าฮาร์ดแวร์และเลือก ISO', n: 'CPU <code>4</code> Memory <code>8 GB</code> Hard disk <code>100 GB</code> ที่ Network Adapter 1 ให้ Adapter Type เป็น <code>E1000e</code> ถ้าเป็น VMXNET 3 Windows จะยังไม่มีไดรเวอร์และไม่มีเน็ตจนกว่าจะลง VMware Tools ที่ CD/DVD Drive 1 เลือก <code>Datastore ISO file</code> เปิดโฟลเดอร์ ISO เลือก <code>WindowsServer2022…</code> ติ๊ก Connect แล้ว Next และ Finish (ภาพนี้มาจากตอนสร้างเครื่อง Linux กรอบแดงจึงอยู่ที่ไฟล์ Oracle Linux สำหรับเครื่องนี้ให้เลือกไฟล์ WindowsServer2022 ที่อยู่บรรทัดถัดไป)', img: 'vm-05-iso', alt: 'Datastore browser มีไฟล์ ISO ของ Windows Server', c: [] },
+        { w: 'esx', t: 'เปิดเครื่องแล้วกดปุ่มใดก็ได้ทันที', n: 'กด <code>Power on</code> แล้วคลิกภาพหน้าจอเพื่อเปิด console เมื่อขึ้น <code>Press any key to boot from CD or DVD</code> ให้คลิกในหน้าจอแล้วกดปุ่มใดก็ได้ภายใน 5 วินาที ถ้าไม่ทันจนขึ้นหน้าบูตอื่น ให้กด Actions > Power > Reset แล้วลองใหม่', img: 'vm-06-power', alt: 'ปุ่ม Power on และภาพหน้าจอ VM', c: [] },
+        { w: 'con', t: 'เลือกภาษาแล้วกด Install now', n: 'ปล่อยค่าเริ่มต้น English (United States) กด Next แล้วกด <code>Install now</code>', img: 'win-01-language', alt: 'หน้าเลือกภาษาของ Windows Setup', c: [] },
+        { w: 'con', t: 'เลือกรุ่นที่มีหน้าจอ', n: 'เลือก <b>Windows Server 2022 Standard (Desktop Experience)</b> ถ้าเลือกรุ่นที่ไม่มีคำว่า Desktop Experience จะได้แค่หน้าจอพิมพ์คำสั่ง ไม่มีหน้าต่างให้คลิก ถ้าถาม product key ให้กด <code>I don\'t have a product key</code>', img: 'win-03-edition', alt: 'เลือก Windows Server 2022 Standard (Desktop Experience)', c: [] },
+        { w: 'con', t: 'ยอมรับสัญญาและเลือกติดตั้งใหม่', n: 'ติ๊ก I accept กด Next แล้วเลือก <code>Custom: Install Microsoft Server Operating System only (advanced)</code>', img: 'win-05-custom', alt: 'เลือกการติดตั้งแบบ Custom', c: [] },
+        { w: 'con', t: 'เลือกดิสก์', n: 'คลิก <code>Drive 0 Unallocated Space</code> แล้วกด Next เครื่องจะคัดลอกไฟล์และรีสตาร์ตเองหลายรอบ ไม่ต้องกดอะไร ถ้าไม่เห็นดิสก์ ปิด VM แล้วเปลี่ยน SCSI Controller เป็น <code>LSI Logic SAS</code>', img: 'win-06-disk', alt: 'เลือก Drive 0 Unallocated Space', c: [] },
+        { w: 'con', t: 'ตั้งรหัสผ่าน Administrator', n: 'ต้องมีตัวพิมพ์ใหญ่ ตัวพิมพ์เล็ก และตัวเลข อย่างน้อย 8 ตัว พิมพ์สองช่องแล้วกด Finish จดไว้ให้ดี', img: 'win-08-password', alt: 'หน้า Customize settings ตั้งรหัสผ่าน', c: [] },
+        { w: 'esx', t: 'เข้าสู่ระบบด้วย Ctrl+Alt+Del', n: 'ใน console ของ ESXi กด Ctrl+Alt+Del บนคีย์บอร์ดจะไปโดนเครื่องคุณเอง ให้ใช้เมนู Actions > Guest OS > Send keys > Ctrl-Alt-Delete แทน แล้วใส่รหัส Administrator', c: [] },
+        { w: 'win', t: 'ตั้งชื่อเครื่องให้อ่านง่าย', opt: 'แนะนำ', n: 'เปิด cmd แบบ Run as administrator เปลี่ยน <code>win01</code> เป็นชื่อที่ต้องการ เครื่องจะรีสตาร์ต ชื่อนี้จะขึ้นใน Zabbix และ Wazuh แทนชื่อสุ่มแบบ WIN-J2R7FRMBKOS', c: ['powershell -c "Rename-Computer -NewName win01 -Restart"'] },
+        { w: 'win', t: 'ล็อก IP ของเครื่องไว้', n: 'เปิด cmd แบบ Run as administrator อีกครั้ง สคริปต์จะหา IP gateway และ DNS ปัจจุบันเอง แสดงให้ดูแล้วถาม y/N', c: ['powershell -ep bypass -c "iwr -useb ' + RAW + 'Lock-IP.ps1 -OutFile $env:TEMP\\Lock-IP.ps1; & $env:TEMP\\Lock-IP.ps1"'], e: 'Locked: ตามด้วย IP ของเครื่อง', next: ['agent-windows', 'ต่อด้วยการลง agent บน Windows'] }
       ] },
     { id: 'zabbix', icon: 'server', name: 'Zabbix server', on: 'เครื่อง Oracle Linux 8 ใหม่', title: 'ติดตั้ง Zabbix server',
       meta: [['ใช้กับ', 'Oracle Linux 8'], ['ใช้เวลา', '5 ถึง 10 นาที'], ['ต้องมี', 'อินเทอร์เน็ต, สิทธิ์ sudo']],
@@ -326,7 +343,8 @@
     ['install-wazuh.sh', 'Wazuh 4.14 all-in-one'],
     ['install-agents-linux.sh', 'agent บน Linux'],
     ['Install-Agents.ps1', 'agent บน Windows'],
-    ['lock-ip.sh', 'ล็อก IP ปัจจุบันของเครื่อง']
+    ['lock-ip.sh', 'ล็อก IP เครื่อง Linux'],
+    ['Lock-IP.ps1', 'ล็อก IP เครื่อง Windows']
   ];
 
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
