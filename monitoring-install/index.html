@@ -4,164 +4,223 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Monitoring install</title>
-<meta name="claude:search" content="Thai step-by-step install guide with copy buttons for Zabbix 8.0 server, Wazuh 4.14 server, and Zabbix and Wazuh agents on Linux and Windows Server, starting from VM creation on ESXi. A side menu follows the order of work; one step opens at a time, with its command, screenshot and expected result. Remembers finished steps. Animated map of agents reporting to the server. Also called an install runbook or cheat sheet.">
+<meta name="claude:search" content="Thai step-by-step install guide with copy buttons for Zabbix 8.0 server, Wazuh 4.14 server, and Zabbix and Wazuh agents on Linux and Windows Server, starting from VM creation on ESXi. Three stage cards choose the job; one step opens at a time with its command, screenshot or replayable sample terminal. A before/after view shows which config lines the scripts change. Dark indigo frame, pale stage, rippling velvet in lilac and butter. Also called an install runbook or cheat sheet.">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap">
 <style>
-  /* Layout: short hero with a live map of agents reporting to the server; below it a sticky side menu in work order
-     (machine, server, agent) beside one wide workspace where a single step is open at a time. */
+  /* Layout: an indigo frame holds a pale stage with notched tabs (terminal on velvet left, headline right);
+     a dark panel with three stage cards; a pale full-width workspace of steps; a dark before/after panel; help. */
   :root {
-    --bg: #e8f0f2; --bg-glow: #d2e9ec; --surface: #ffffff; --surface-2: #e3edf0; --ink: #0a2530; --muted: #4a6571; --line: #c2d4da;
-    --accent: #007786; --accent-ink: #ffffff; --accent-soft: #d3edf0;
-    --done: #0c774a; --done-ink: #ffffff; --done-soft: #d5efe1;
-    --esx: #5a45b4; --esx-bg: #e9e5fa; --lin: #855200; --lin-bg: #fbecd0; --win: #1558b5; --win-bg: #deeafb;
-    --code-bg: #0a2029; --code-ink: #e4f1f4; --code-dim: #86a4af; --code-line: #ffffff1f; --code-accent: #6fe3ea;
-    --scrim: #06131af0; --shadow: 0 1px 2px #0a253012, 0 14px 34px -18px #0a253040;
-    --display: "Chakra Petch", "IBM Plex Sans Thai", "Leelawadee UI", system-ui, sans-serif;
-    --body: "IBM Plex Sans Thai", "Leelawadee UI", system-ui, -apple-system, "Segoe UI", sans-serif;
-    --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    --ease: cubic-bezier(.2,.8,.2,1); --cut: 12px;
+    --page: #fcfcfc; --frame: #100c20; --stage: #e8e8e8; --bench: #efeef4; --surface: #ffffff; --surface-2: #e9e7f1;
+    --ink: #141123; --muted: #5d5b66; --line: #d2cfde; --rule: #14112366;
+    --accent: #4b44b4; --accent-ink: #ffffff; --btn: #141123; --btn-ink: #ffffff; --btn-dot: #c4c1fb; --btn-dot-ink: #141123;
+    --lilac: #a9a5f3; --butter: #f8ec9e; --on-frame: #ffffff; --soft: #b7b5c6; --card-line: #c4c1ff80;
+    --done: #0c734a; --done-ink: #ffffff; --expect: #fbf6d0; --expect-ink: #3b3510;
+    --esx: #4a3fab; --esx-bg: #e2dffb; --lin: #665200; --lin-bg: #f8ec9e; --win: #1b559f; --win-bg: #dbe8fb;
+    --code: #100c20; --code-ink: #eceaf4; --code-dim: #a19eb6; --code-line: #ffffff24; --code-ok: #8fe3b4; --code-ask: #f8ec9e;
+    --add: #8fe3b426; --del: #ff9fb02b; --add-ink: #a9f0c8; --del-ink: #ffbdc9;
+    --scrim: #0a0716f0; --lift: 0 1px 2px #14112312, 0 18px 40px -22px #14112355;
+    --sans: Inter, "IBM Plex Sans Thai", "Leelawadee UI", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, "IBM Plex Sans Thai", "Leelawadee UI", monospace;
+    --ease: cubic-bezier(.2,.8,.2,1); --fade: linear(0,.01,.04,.09,.18,.28,.40,.52,.62,.70,.77,.82,.87,.91,.94,.96,.98,.99,1);
+    --gut-l: max(10px, env(safe-area-inset-left, 0px)); --gut-r: max(10px, env(safe-area-inset-right, 0px));
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --bg: #07141b; --bg-glow: #0d2c37; --surface: #0d212b; --surface-2: #15303c; --ink: #e6f2f5; --muted: #97b0ba; --line: #1f3c49;
-      --accent: #5bdde6; --accent-ink: #04222a; --accent-soft: #113a45;
-      --done: #6fe0a6; --done-ink: #04281a; --done-soft: #10382b;
-      --esx: #bfb0ff; --esx-bg: #2a2650; --lin: #f4bd69; --lin-bg: #3a2c12; --win: #82bcff; --win-bg: #15324f;
-      --code-bg: #040d12; --code-ink: #e4f1f4; --code-dim: #7594a0; --code-line: #ffffff1a; --code-accent: #6fe3ea;
-      --shadow: 0 1px 2px #0005, 0 18px 40px -20px #000a; color-scheme: dark;
+      --page: #07050f; --frame: #15112a; --stage: #262140; --bench: #100d1e; --surface: #1c1833; --surface-2: #2a2547;
+      --ink: #f1eff9; --muted: #b3b0c6; --line: #37315a; --rule: #ffffff59;
+      --accent: #bbb7fa; --accent-ink: #141123; --btn: #c4c1fb; --btn-ink: #141123; --btn-dot: #141123; --btn-dot-ink: #c4c1fb;
+      --done: #7fdcab; --done-ink: #06251a; --expect: #363116; --expect-ink: #f6eec0;
+      --esx: #c9c5ff; --esx-bg: #35307a; --lin: #f8ec9e; --lin-bg: #45401d; --win: #a9cdff; --win-bg: #213c66;
+      --code: #0a0716; --lift: 0 1px 2px #0006, 0 20px 44px -22px #000c; color-scheme: dark;
     }
   }
   :root[data-theme="dark"] {
-    --bg: #07141b; --bg-glow: #0d2c37; --surface: #0d212b; --surface-2: #15303c; --ink: #e6f2f5; --muted: #97b0ba; --line: #1f3c49;
-    --accent: #5bdde6; --accent-ink: #04222a; --accent-soft: #113a45;
-    --done: #6fe0a6; --done-ink: #04281a; --done-soft: #10382b;
-    --esx: #bfb0ff; --esx-bg: #2a2650; --lin: #f4bd69; --lin-bg: #3a2c12; --win: #82bcff; --win-bg: #15324f;
-    --code-bg: #040d12; --code-ink: #e4f1f4; --code-dim: #7594a0; --code-line: #ffffff1a; --code-accent: #6fe3ea;
-    --shadow: 0 1px 2px #0005, 0 18px 40px -20px #000a; color-scheme: dark;
+    --page: #07050f; --frame: #15112a; --stage: #262140; --bench: #100d1e; --surface: #1c1833; --surface-2: #2a2547;
+    --ink: #f1eff9; --muted: #b3b0c6; --line: #37315a; --rule: #ffffff59;
+    --accent: #bbb7fa; --accent-ink: #141123; --btn: #c4c1fb; --btn-ink: #141123; --btn-dot: #141123; --btn-dot-ink: #c4c1fb;
+    --done: #7fdcab; --done-ink: #06251a; --expect: #363116; --expect-ink: #f6eec0;
+    --esx: #c9c5ff; --esx-bg: #35307a; --lin: #f8ec9e; --lin-bg: #45401d; --win: #a9cdff; --win-bg: #213c66;
+    --code: #0a0716; --lift: 0 1px 2px #0006, 0 20px 44px -22px #000c; color-scheme: dark;
   }
 
   *, *::before, *::after { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.7 var(--body); }
-  body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
-  p, h1, h2, h3, ol, ul { margin: 0; }
-  h1, h2, h3 { font-family: var(--display); text-wrap: balance; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 1rem/1.7 var(--sans); -webkit-font-smoothing: antialiased; }
+  body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--page); }
+  p, h1, h2, h3, ol, ul, pre { margin: 0; }
+  h1, h2, h3 { text-wrap: balance; font-weight: 500; }
   button { font: inherit; color: inherit; }
   a { color: var(--accent); }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-  .shell { max-width: 1320px; margin-inline: auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-  @media (min-width: 700px) { .shell { padding-left: max(32px, env(safe-area-inset-left, 0px)); padding-right: max(32px, env(safe-area-inset-right, 0px)); } }
+  .block { margin-top: 12px; margin-left: var(--gut-l); margin-right: var(--gut-r); border-radius: 30px; }
+  .wide { max-width: 1400px; margin-inline: auto; }
+  .dot { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--btn-dot); color: var(--btn-dot-ink); }
+  .dot svg { width: 54%; height: 54%; transition: transform .35s var(--ease); }
+  a:hover > .dot .arr, button:hover > .dot .arr { transform: translateX(2px); }
 
-  /* ---------- hero ---------- */
-  .hero { background: radial-gradient(90% 120% at 78% 30%, var(--bg-glow), transparent 70%); }
-  .bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 16px 0; }
-  .brand { display: flex; align-items: center; gap: 10px; font: 600 .95rem var(--display); }
-  .brand svg { width: 22px; height: 22px; color: var(--accent); flex: none; }
-  .bar nav { display: flex; align-items: center; gap: 4px; }
-  .ghost { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 12px; border: 0; background: transparent; border-radius: 6px; color: var(--muted); font-size: .9rem; text-decoration: none; cursor: pointer; transition: color .2s, background-color .2s; }
-  .ghost:hover { color: var(--ink); background: var(--surface-2); }
-  .ghost svg { width: 18px; height: 18px; flex: none; }
-  .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: 24px; align-items: center; padding-block: 20px 28px; }
-  h1 { font-size: clamp(1.9rem, 4.1vw, 3.5rem); line-height: 1.2; font-weight: 700; }
-  h1 span { display: inline-block; white-space: nowrap; }
-  .lead { margin-top: 14px; color: var(--muted); font-size: 1.06rem; max-width: 52ch; }
-  .facts { list-style: none; padding: 0; margin-top: 20px; display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: .92rem; }
-  .facts li { display: flex; align-items: center; gap: 8px; }
-  .facts svg { width: 15px; height: 15px; color: var(--done); flex: none; }
-  .map { position: relative; width: 100%; aspect-ratio: 16 / 9.4; min-width: 0; }
-  .map canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-  @media (max-width: 860px) { .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 4px; padding-block: 18px 12px; } .map { aspect-ratio: 16 / 9; } }
+  /* ---------- hero: frame, stage, cut-out tabs ---------- */
+  .frame { background: var(--frame); padding: 22px 24px 0; }
+  .stagebox { position: relative; background: var(--stage); border-radius: 0 0 34px 0; overflow: hidden; min-height: clamp(560px, 47vw, 740px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.02fr); align-items: center; }
+  .velvet { position: absolute; left: 0; top: 0; width: 64%; height: 100%; display: block; background: radial-gradient(90% 80% at 15% 100%, #a9a5f3, transparent 75%); }
+  .velvet.live { background: none; }
+  .tab { position: absolute; z-index: 2; background: var(--frame); color: var(--on-frame); display: flex; align-items: center; }
+  .tab::before, .tab::after { content: ""; position: absolute; width: 32px; height: 32px; background: radial-gradient(circle at var(--at), transparent 31.5px, var(--frame) 32px); }
+  .tl { left: 0; top: 0; height: 74px; padding: 0 30px 14px 4px; border-bottom-right-radius: 38px; --at: 100% 100%; }
+  .tl::before { left: 100%; top: 0; } .tl::after { left: 0; top: 100%; }
+  .tr { right: 0; top: 0; height: 74px; padding: 0 4px 14px 28px; gap: 10px; border-bottom-left-radius: 38px; --at: 0 100%; }
+  .tr::before { right: 100%; top: 0; } .tr::after { right: 0; top: 100%; }
+  .bl { left: 0; bottom: 0; height: 58px; padding: 12px 24px 0 6px; gap: 8px; border-top-right-radius: 38px; --at: 100% 0; }
+  .bl::before { left: 0; bottom: 100%; } .bl::after { left: 100%; bottom: 0; }
+  .brand { display: flex; align-items: center; gap: 12px; font-size: 1.12rem; font-weight: 500; white-space: nowrap; }
+  .brand i { width: 36px; height: 36px; border: 1.6px solid currentColor; border-radius: 10px; display: grid; place-items: center; }
+  .brand svg { width: 64%; height: 64%; }
+  .pill { min-height: 42px; display: inline-flex; align-items: center; gap: 10px; padding: 0 18px; border-radius: 99px; border: 1.5px solid #ffffff59; background: none; color: var(--on-frame); font-size: .94rem; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background-color .3s, border-color .3s, color .3s; }
+  .pill:hover { background: #ffffff1c; }
+  .pill:focus-visible, .bl button:focus-visible { outline-color: var(--lilac); }
+  .pill.solid { border-color: #fff; padding-left: 9px; } .pill .dot { width: 26px; height: 26px; background: #fff; color: #141123; }
+  .bl > span { color: #c8c6d6; font-size: .94rem; margin-right: 4px; }
+  .bl button { min-height: 34px; padding: 0 15px; font-size: .9rem; }
+  .bl button[aria-pressed="true"] { background: var(--lilac); border-color: var(--lilac); color: #141123; }
+  .links { position: absolute; z-index: 2; top: 22px; left: 50%; transform: translateX(-46%); height: 44px; display: flex; align-items: center; gap: 4px; padding: 0 10px; border: 1px solid var(--ink); border-radius: 99px; }
+  .links a { color: var(--ink); text-decoration: none; font-size: .95rem; padding: 6px 16px; white-space: nowrap; transition: opacity .25s; }
+  .links a:hover { opacity: .55; }
+  .demo { position: relative; z-index: 1; padding: 104px 0 92px clamp(24px, 4vw, 64px); min-width: 0; }
+  .copy { position: relative; z-index: 3; padding: 104px clamp(24px, 4.4vw, 72px) 60px clamp(28px, 4.6vw, 76px); min-width: 0; }
+  h1 { font-size: clamp(2.1rem, 4.35vw, 4.2rem); line-height: 1.24; font-weight: 400; letter-spacing: -.012em; }
+  h1 span { display: flex; align-items: center; gap: .2em; white-space: nowrap; }
+  h1 svg { width: .92em; height: .98em; flex: none; }
+  .cta { display: flex; align-items: center; gap: 14px; margin-top: clamp(28px, 3.6vw, 56px); color: var(--ink); text-decoration: none; font-size: 1.12rem; font-weight: 500; }
+  .cta .dot { background: var(--ink); color: var(--stage); }
+  .cta::after { content: ""; flex: 1; height: 1px; background: var(--rule); opacity: .5; margin-left: 14px; }
+  .copy hr { border: 0; height: 1px; background: var(--rule); margin: 16px 0 20px; }
+  .lead { color: var(--muted); font-size: 1.12rem; line-height: 1.7; max-width: 46ch; }
+  .runs { height: 58px; overflow: hidden; display: flex; align-items: center; gap: 22px; color: var(--soft); font-size: .92rem; padding-left: 6px; }
+  .runs > span { flex: none; color: var(--on-frame); }
+  .belt { overflow: hidden; flex: 1; -webkit-mask: linear-gradient(90deg, transparent, #000 40px calc(100% - 60px), transparent); mask: linear-gradient(90deg, transparent, #000 40px calc(100% - 60px), transparent); }
+  .belt ul { list-style: none; padding: 0; display: flex; width: max-content; animation: belt 46s linear infinite; }
+  .belt li { padding: 0 26px; white-space: nowrap; border-left: 1px solid #ffffff2e; line-height: 1.2; }
+  .runs:hover ul { animation-play-state: paused; }
+  @keyframes belt { to { transform: translateX(-50%); } }
+  @media (max-width: 1180px) { .links { display: none; } }
+  @media (max-width: 900px) {
+    .block { border-radius: 24px; }
+    .frame { padding: 64px 8px 0; }
+    .stagebox { grid-template-columns: minmax(0, 1fr); min-height: 0; border-radius: 24px 24px 0 0; overflow: visible; }
+    .tab { background: none; } .tab::before, .tab::after { display: none; }
+    .tl { top: -64px; height: 64px; padding: 0 10px; } .tr { top: -64px; height: 64px; padding: 0 6px; }
+    .bl { position: static; order: 3; height: 56px; padding: 0 10px; background: var(--frame); margin-top: -1px; }
+    .copy { order: 1; padding: 34px 20px 26px; } .demo { order: 2; padding: 34px 14px 40px; }
+    .velvet { top: auto; bottom: 56px; width: 100%; height: 380px; border-radius: 0 0 24px 24px; }
+    .runs { padding-left: 10px; gap: 14px; }
+  }
+  @media (max-width: 480px) { .tr .hide-s { display: none; } .brand { font-size: 1rem; } .brand i { width: 30px; height: 30px; border-radius: 8px; } }
+
+  /* ---------- terminal ---------- */
+  .term { background: var(--code); color: var(--code-ink); border-radius: 16px; overflow: hidden; min-width: 0; box-shadow: 0 0 0 1px #ffffff1f, 0 30px 60px -28px #0a0716c0; }
+  .term header { display: flex; align-items: center; gap: 7px; min-height: 42px; padding: 0 8px 0 16px; border-bottom: 1px solid var(--code-line); font-size: .85rem; color: var(--code-dim); }
+  .term header i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+  .term header span { margin: 0 auto 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .term header button { flex: none; white-space: nowrap; min-height: 34px; display: flex; align-items: center; gap: 6px; border: 0; background: none; color: var(--code-ink); border-radius: 99px; padding: 0 12px; font-size: .85rem; cursor: pointer; transition: background-color .2s; }
+  .term header button:hover { background: #ffffff1c; } .term header button:focus-visible { outline-color: var(--lilac); outline-offset: -3px; }
+  .term header button svg { width: 14px; height: 14px; }
+  .term pre { font: .86rem/1.75 var(--mono); padding: 16px 18px 20px; white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
+  .term .l { display: block; transition: opacity .3s, transform .3s var(--ease); }
+  .term .l.wait { opacity: 0; transform: translateY(-5px); }
+  .term .gap { height: .7em; }
+  .term .p { color: var(--lilac); } .term .ok b { color: var(--code-ok); font-weight: 500; } .term .st { color: var(--lilac); } .term .q { color: var(--code-ask); } .term .dim { color: var(--code-dim); }
+  .term .ghosted { color: transparent; }
+  .term .caret { display: inline-block; width: .55em; height: 1.1em; margin-right: -.55em; vertical-align: text-bottom; background: var(--lilac); animation: blink 1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* ---------- dark panels ---------- */
+  .panel { background: var(--frame); color: var(--on-frame); padding: clamp(36px, 4.6vw, 66px) clamp(18px, 4vw, 56px); overflow: hidden; }
+  .phd { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 14px 48px; align-items: end; padding-bottom: 26px; margin-bottom: 30px; border-bottom: 1px solid #ffffff42; }
+  .panel h2 { font-size: clamp(1.9rem, 4vw, 3.6rem); line-height: 1.26; font-weight: 400; letter-spacing: -.012em; }
+  .phd p { color: var(--soft); font-size: 1.08rem; max-width: 56ch; }
+  @media (max-width: 820px) { .phd { grid-template-columns: minmax(0, 1fr); } }
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 2vw, 30px); }
+  .job { position: relative; border-radius: 20px; box-shadow: inset 0 0 0 1.5px var(--card-line); display: grid; justify-items: center; align-content: start; grid-template-rows: auto auto 1fr auto; padding: 26px 18px 18px; text-align: center; color: #fff; transition: color .57s var(--fade); isolation: isolate; min-width: 0; }
+  .job::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--butter); opacity: 0; transition: opacity .57s var(--fade); }
+  .job .no { position: absolute; left: 0; top: 0; min-width: 86px; padding: 10px 18px; border: 1.5px solid var(--card-line); border-width: 0 1.5px 1.5px 0; border-bottom-right-radius: 18px; color: var(--lilac); font-size: 1.2rem; line-height: 1.4; font-variant-numeric: tabular-nums; transition: color .57s var(--fade), border-color .57s var(--fade); }
+  .job .art { width: min(210px, 62%); aspect-ratio: 1; }
+  .job h3 { font-size: clamp(1.4rem, 2.1vw, 1.95rem); line-height: 1.35; }
+  .job p { color: var(--soft); font-size: 1rem; line-height: 1.6; margin: 4px 6px 20px; max-width: 36ch; text-wrap: balance; transition: color .57s var(--fade); }
+  .job .go2 { width: 100%; display: grid; gap: 8px; }
+  .job a { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto 24px; align-items: center; gap: 11px; min-height: 52px; padding: 8px 14px; border-radius: 14px; text-align: left; text-decoration: none; color: inherit; background: #ffffff14; font-weight: 500; line-height: 1.35; transition: background-color .4s, color .4s; }
+  .job a > svg:first-child { width: 22px; height: 22px; } .job a small { font-size: .84rem; font-weight: 400; opacity: .82; white-space: nowrap; }
+  .job a:hover { background: #ffffff29; } .job a:focus-visible { outline-color: var(--lilac); }
+  .job.on, .job:hover { color: #141123; } .job.on::before, .job:hover::before { opacity: 1; }
+  .job.on p, .job:hover p { color: #45400f; } .job.on .no, .job:hover .no { color: #141123; border-color: #141123bf; }
+  .job.on a, .job:hover a { background: #14112314; } .job.on a:hover, .job:hover a:hover { background: #14112329; } .job.on a:focus-visible, .job:hover a:focus-visible { outline-color: #141123; }
+  .job.on a[aria-current] { background: #141123; color: #fff; }
+  .ring { width: 24px; height: 24px; transform: rotate(-90deg); }
+  .ring circle { fill: none; stroke-width: 3; stroke: currentColor; stroke-opacity: .28; }
+  .ring .v { stroke-opacity: 1; stroke-dasharray: 100; stroke-dashoffset: 100; transition: stroke-dashoffset .7s var(--ease); }
+  @media (max-width: 960px) { .cards { grid-template-columns: minmax(0, 1fr); } .job { grid-template-columns: 116px minmax(0, 1fr); grid-template-rows: auto auto auto; text-align: left; justify-items: start; column-gap: 14px; padding: 18px 14px 14px; } .job .no { left: auto; right: 0; min-width: 62px; padding: 5px 14px; font-size: 1rem; border-width: 0 0 1.5px 1.5px; border-radius: 0 0 0 16px; } .job .art { grid-row: 1 / 3; width: 116px; } .job h3 { align-self: end; padding-right: 58px; } .job p { margin: 0 0 14px; } .job .go2 { grid-column: 1 / -1; } }
+  @keyframes bob { 50% { transform: translateY(-7px); } }
+  .art g { animation: bob 5s ease-in-out infinite; animation-delay: var(--d, 0s); } .art .led { animation: blink 1.6s steps(2) infinite; animation-delay: var(--d, 0s); }
+
+  /* ---------- floating job switcher ---------- */
+  .dock { position: fixed; z-index: 6; left: var(--gut-l); right: var(--gut-r); top: calc(env(safe-area-inset-top, 0px) + 10px); display: flex; justify-content: center; pointer-events: none; visibility: hidden; opacity: 0; transform: translateY(-14px); transition: opacity .3s, transform .45s var(--ease), visibility 0s .3s; }
+  .dock.show { visibility: visible; opacity: 1; transform: none; transition: opacity .3s, transform .45s var(--ease), visibility 0s; }
+  .scroller { pointer-events: auto; max-width: 100%; overflow-x: auto; scrollbar-width: none; background: var(--frame); border-radius: 99px; padding: 5px; box-shadow: 0 0 0 1px #ffffff26, 0 18px 40px -16px #0a0716a0; }
+  .scroller::-webkit-scrollbar { display: none; }
+  .routes { position: relative; display: flex; width: max-content; }
+  .route { position: relative; display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 16px; border-radius: 99px; color: #fff; text-decoration: none; font-size: .94rem; font-weight: 500; white-space: nowrap; transition: color .3s; }
+  .route > svg:first-child { width: 19px; height: 19px; } .route .ring { width: 18px; height: 18px; }
+  .route[aria-current] { color: #141123; } .route:focus-visible { outline-color: var(--lilac); outline-offset: -3px; } .route[aria-current]:focus-visible { outline-color: #141123; }
+  .glider { position: absolute; left: 0; top: 0; border-radius: 99px; background: var(--butter); transition: transform .5s var(--ease), width .5s var(--ease); }
 
   /* ---------- workspace ---------- */
-  .work { display: grid; grid-template-columns: 272px minmax(0, 1fr); gap: 32px; align-items: start; padding-block: 20px 72px; }
-  .side { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px); }
-  .routes { position: relative; display: grid; gap: 18px; }
-  .stage { display: grid; gap: 2px; min-width: 0; }
-  .stage > span { font: 600 .84rem var(--display); color: var(--muted); padding: 0 12px 5px; }
-  .route { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr) 24px; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; color: var(--ink); text-decoration: none; transition: color .25s; }
-  .route > svg:first-child { width: 22px; height: 22px; color: var(--muted); transition: color .25s; }
-  .route b { display: block; font-weight: 600; line-height: 1.35; }
-  .route small { display: block; font-size: .8rem; line-height: 1.4; color: var(--muted); }
-  .route:hover > svg:first-child, .route[aria-current] > svg:first-child { color: var(--accent); }
-  .glider { position: absolute; left: 0; top: 0; width: 0; height: 0; border-radius: 8px; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--accent), var(--shadow); transition: transform .5s var(--ease), width .5s var(--ease), height .5s var(--ease); pointer-events: none; }
-  .ring { width: 24px; height: 24px; transform: rotate(-90deg); }
-  .ring circle { fill: none; stroke-width: 3; stroke: var(--line); }
-  .ring .v { stroke: var(--accent); stroke-dasharray: 100; stroke-dashoffset: 100; transition: stroke-dashoffset .7s var(--ease), stroke .3s; }
-  .route.full .ring .v { stroke: var(--done); }
-  .jump { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); display: grid; }
-  .jump .ghost { justify-content: flex-start; }
-
-  @media (max-width: 980px) {
-    .work { grid-template-columns: minmax(0, 1fr); gap: 16px; padding-block: 0 56px; }
-    .side { top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line);
-      margin-left: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); margin-right: calc(-1 * max(16px, env(safe-area-inset-right, 0px))); min-width: 0; }
-    .scroller { overflow-x: auto; scrollbar-width: none; padding: 8px max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); }
-    .scroller::-webkit-scrollbar { display: none; }
-    .routes { display: flex; gap: 4px; width: max-content; }
-    .stage { display: flex; gap: 4px; }
-    .stage > span, .route small, .route .ring, .jump { display: none; }
-    .route { grid-template-columns: 20px auto; gap: 8px; padding: 9px 12px; white-space: nowrap; }
-    .route > svg:first-child { width: 19px; height: 19px; }
-    .glider { box-shadow: inset 0 0 0 1.5px var(--accent); }
-  }
-  @media (min-width: 700px) and (max-width: 980px) {
-    .side { margin-left: calc(-1 * max(32px, env(safe-area-inset-left, 0px))); margin-right: calc(-1 * max(32px, env(safe-area-inset-right, 0px))); }
-    .scroller { padding-left: max(32px, env(safe-area-inset-left, 0px)); padding-right: max(32px, env(safe-area-inset-right, 0px)); }
-  }
-
-  main { min-width: 0; display: grid; gap: 56px; }
-  #panel { scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 16px); overflow-anchor: none; }
-  @media (max-width: 980px) { #panel, .more { scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 76px); } }
-  .phead { display: grid; gap: 14px; margin-bottom: 18px; }
-  .phead h2 { font-size: clamp(1.55rem, 3vw, 2.15rem); line-height: 1.25; }
-  .meta { display: flex; flex-wrap: wrap; gap: 4px 28px; font-size: .94rem; color: var(--muted); }
+  .bench { background: var(--bench); padding: clamp(30px, 4vw, 56px) clamp(14px, 4vw, 56px) clamp(32px, 4vw, 60px); }
+  #panel { overflow-anchor: none; }
+  .phead { display: grid; gap: 14px; margin-bottom: 22px; }
+  .phead h2 { font-size: clamp(1.7rem, 3.1vw, 2.7rem); line-height: 1.28; font-weight: 400; letter-spacing: -.01em; }
+  .meta { display: flex; flex-wrap: wrap; gap: 4px 28px; font-size: .96rem; color: var(--muted); }
   .meta b { color: var(--ink); font-weight: 600; }
   .prog { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
   .segs { flex: 1 1 200px; display: flex; gap: 4px; }
-  .segs i { flex: 1; height: 6px; background: var(--line); position: relative; overflow: hidden; transform: skewX(-24deg); }
+  .segs i { flex: 1; height: 7px; border-radius: 9px; background: var(--line); position: relative; overflow: hidden; }
   .segs i.opt { opacity: .55; }
-  .segs i::after { content: ""; position: absolute; inset: 0; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform .5s var(--ease), background-color .4s; }
+  .segs i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--accent); transform: translateX(-101%); transition: transform .5s var(--ease), background-color .4s; }
   .segs i.on { opacity: 1; } .segs i.on::after { transform: none; }
   .full .segs i.on::after { background: var(--done); transition-delay: calc(var(--i) * 45ms); }
-  .count { font-size: .92rem; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .count { font-size: .94rem; font-variant-numeric: tabular-nums; color: var(--muted); }
   .full .count { color: var(--done); font-weight: 600; }
-  .link { border: 0; background: none; padding: 6px 0; min-height: 32px; color: var(--accent); font-size: .92rem; font-weight: 500; cursor: pointer; }
+  .link { border: 0; background: none; padding: 6px 0; min-height: 32px; color: var(--accent); font-size: .94rem; font-weight: 500; cursor: pointer; }
   .link:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .offline { font-size: .92rem; color: var(--muted); margin-bottom: 14px; }
 
-  /* ---------- steps ---------- */
   .steps { list-style: none; padding: 0; position: relative; }
-  .step { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 16px; }
-  .step::before, .step::after { content: ""; position: absolute; left: 19px; top: 46px; bottom: -10px; width: 2px; background: var(--line); }
+  .step { position: relative; display: grid; grid-template-columns: 42px minmax(0, 1fr); column-gap: 16px; }
+  .step::before, .step::after { content: ""; position: absolute; left: 20px; top: 50px; bottom: -10px; width: 2px; background: var(--line); }
   .step::after { background: var(--done); transform: scaleY(0); transform-origin: top; transition: transform .6s var(--ease); }
   .step.done::after { transform: none; }
   .step:last-child::before, .step:last-child::after { display: none; }
-  .num { position: relative; z-index: 1; width: 40px; height: 40px; margin-top: 8px; padding: 0; border: 0; cursor: pointer; background: var(--line); color: var(--ink); font: 600 1rem var(--display); display: grid; place-items: center;
-    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); transition: background-color .3s, color .3s; }
-  .num::before { content: ""; position: absolute; inset: 1.5px; background: var(--bg); clip-path: polygon(9.4px 0, 100% 0, 100% calc(100% - 9.4px), calc(100% - 9.4px) 100%, 0 100%, 0 9.4px); transition: opacity .3s; }
-  .num:focus-visible { outline: 0; background: var(--ink); }
-  .num span { position: relative; transition: opacity .2s, transform .3s var(--ease); }
+  .num { position: relative; z-index: 1; width: 42px; height: 42px; margin-top: 8px; padding: 0; border: 1.5px solid var(--line); border-radius: 50%; cursor: pointer; background: var(--bench); color: var(--ink); font-size: 1rem; font-weight: 500; display: grid; place-items: center; transition: background-color .3s, color .3s, border-color .3s; }
+  .num span { transition: opacity .2s, transform .3s var(--ease); }
   .num svg { position: absolute; inset: 0; margin: auto; width: 19px; height: 19px; }
   .num path { stroke-dasharray: 24; stroke-dashoffset: 24; transition: stroke-dashoffset .4s var(--ease) .1s; }
-  .num:hover, .step.open .num { background: var(--accent); }
-  .step.open:not(.done) .num { color: var(--accent-ink); } .step.open:not(.done) .num::before { opacity: 0; }
-  .step.done .num { background: var(--done); color: var(--done-ink); } .step.done .num::before { opacity: 0; }
+  .num:hover { border-color: var(--accent); }
+  .step.open:not(.done) .num { background: var(--lilac); border-color: var(--lilac); color: #141123; }
+  .step.done .num { background: var(--done); border-color: var(--done); color: var(--done-ink); }
   .step.done .num span { opacity: 0; transform: scale(.5); } .step.done .num path { stroke-dashoffset: 0; }
 
-  .card { min-width: 0; margin-block: 0 8px; border-radius: 10px; position: relative; background: transparent; transition: background-color .4s, box-shadow .4s; }
-  .step.open .card { background: var(--surface); box-shadow: 0 0 0 1px var(--line), var(--shadow); }
-  .top { width: 100%; min-height: 56px; display: grid; grid-template-columns: minmax(0, 1fr) auto 18px; align-items: center; gap: 4px 14px; text-align: left; border: 0; background: none; border-radius: 10px; padding: 12px 18px; cursor: pointer; transition: background-color .2s; }
+  .card { min-width: 0; margin-block: 0 8px; border-radius: 20px; position: relative; transition: background-color .4s, box-shadow .4s; }
+  .step.open .card { background: var(--surface); box-shadow: var(--lift); }
+  .top { width: 100%; min-height: 58px; display: grid; grid-template-columns: minmax(0, 1fr) auto 18px; align-items: center; gap: 4px 14px; text-align: left; border: 0; background: none; border-radius: 20px; padding: 12px 22px; cursor: pointer; transition: background-color .2s; }
   .step:not(.open) .top:hover { background: var(--surface-2); }
-  .top h3 { font: 600 1.06rem/1.45 var(--body); transition: color .3s; }
-  .step.open .top h3 { font-size: 1.16rem; }
+  .top h3 { font-size: 1.08rem; line-height: 1.45; font-weight: 500; transition: color .3s; }
+  .step.open .top h3 { font-size: 1.24rem; }
   .step.done:not(.open) .top h3 { color: var(--muted); }
-  .top h3 small { display: block; font-size: .84rem; font-weight: 400; color: var(--muted); }
+  .top h3 small { display: block; font-size: .86rem; font-weight: 400; color: var(--muted); }
   .chev { width: 18px; height: 18px; color: var(--muted); transition: transform .4s var(--ease); }
   .step.open .chev { transform: rotate(180deg); }
-  .where { font-size: .82rem; font-weight: 600; line-height: 1.5; padding: 3px 10px; border-radius: 4px; white-space: nowrap; }
+  .where { font-size: .84rem; font-weight: 500; line-height: 1.5; padding: 3px 12px; border-radius: 99px; white-space: nowrap; }
   .where.win { color: var(--win); background: var(--win-bg); } .where.lin { color: var(--lin); background: var(--lin-bg); } .where.esx { color: var(--esx); background: var(--esx-bg); }
   @media (max-width: 560px) {
-    .step { grid-template-columns: 34px minmax(0, 1fr); column-gap: 8px; }
-    .num { width: 34px; height: 34px; margin-top: 11px; } .step::before, .step::after { left: 16px; }
+    .step { grid-template-columns: 32px minmax(0, 1fr); column-gap: 8px; }
+    .num { width: 32px; height: 32px; margin-top: 12px; font-size: .92rem; } .step::before, .step::after { left: 15px; }
     .top { padding: 12px; grid-template-columns: minmax(0, 1fr) 18px; }
     .top .where { grid-row: 2; justify-self: start; } .chev { grid-column: 2; grid-row: 1; }
   }
@@ -169,121 +228,145 @@
   .fold { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .46s var(--ease), visibility 0s .46s; }
   .step.open .fold { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows .46s var(--ease), visibility 0s; }
   .fold > div { min-height: 0; min-width: 0; overflow: hidden; container-type: inline-size; }
-  .inner { padding: 4px 18px 20px; display: grid; gap: 18px 28px; opacity: 0; transform: translateY(8px); transition: opacity .3s, transform .46s var(--ease); }
+  .inner { padding: 4px 22px 24px; display: grid; gap: 18px 32px; opacity: 0; transform: translateY(8px); transition: opacity .3s, transform .46s var(--ease); }
   .step.open .inner { opacity: 1; transform: none; transition-delay: .08s; }
   @media (max-width: 560px) { .inner { padding-inline: 12px; } }
-  .text { display: grid; gap: 14px; align-content: start; min-width: 0; }
-  @container (min-width: 720px) { .inner.pic { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-rows: auto 1fr; } .inner.pic .act { grid-column: 1; align-self: start; } .inner.pic .shot { grid-row: 1 / span 2; grid-column: 2; } }
+  .text { display: grid; gap: 16px; align-content: start; min-width: 0; }
+  .aside { min-width: 0; display: grid; align-content: start; }
+  @container (min-width: 780px) { .inner.pic { grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); grid-template-rows: auto 1fr; } .inner.pic .act { grid-column: 1; align-self: start; } .inner.pic .aside { grid-row: 1 / span 2; grid-column: 2; } }
 
-  .note { display: grid; gap: 10px; color: var(--ink); max-width: 74ch; }
-  .note ol, .note ul { padding-left: 1.5em; display: grid; gap: 7px; }
+  .note { display: grid; gap: 10px; max-width: 72ch; }
+  .note ol, .note ul { padding-left: 1.4em; display: grid; gap: 7px; }
   .note li::marker { color: var(--accent); font-weight: 600; }
-  .note code, .expect code, .lbl code, .help code, .more code { font: .88em var(--mono); background: var(--surface-2); color: var(--ink); padding: 2px 6px; border-radius: 4px; overflow-wrap: anywhere; }
+  .note code, .expect code, .lbl code, .help code { font: .88em var(--mono); background: var(--surface-2); color: var(--ink); padding: 2px 7px; border-radius: 6px; overflow-wrap: anywhere; }
 
   .cmds { display: grid; gap: 10px; min-width: 0; }
-  .lbl { font-size: .92rem; font-weight: 500; }
-  .cmd { position: relative; overflow: hidden; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; background: var(--code-bg); color: var(--code-ink); clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut))); }
-  .cmd .ps { font: .92rem/1.6 var(--mono); color: var(--code-accent); padding: 14px 0 14px 18px; user-select: none; }
-  .cmd code { font: .92rem/1.6 var(--mono); padding: 14px; white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
-  .cmd button { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 116px; padding: 0 16px; border: 0; border-left: 1px solid var(--code-line); background: transparent; color: var(--code-ink); font-size: .9rem; font-weight: 600; cursor: pointer; transition: background-color .2s, color .2s; }
-  .cmd button:hover { background: #ffffff17; }
-  .cmd button:focus-visible { outline-color: var(--code-accent); outline-offset: -6px; }
-  .cmd button svg { width: 17px; height: 17px; flex: none; }
-  .cmd::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 20%, #6fe3ea40 50%, transparent 80%); transform: translateX(-100%); pointer-events: none; }
+  .lbl { font-size: .96rem; font-weight: 500; }
+  .cmd { position: relative; overflow: hidden; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; background: var(--code); color: var(--code-ink); border-radius: 16px; }
+  .cmd .ps { font: .92rem/1.65 var(--mono); color: var(--lilac); padding: 15px 0 15px 18px; user-select: none; }
+  .cmd code { font: .92rem/1.65 var(--mono); padding: 15px 12px; white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
+  .cmd button { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; margin: 8px 8px 8px 0; min-width: 104px; padding: 0 16px; border: 0; border-radius: 99px; background: #ffffff1f; color: #fff; font-size: .9rem; font-weight: 500; cursor: pointer; transition: background-color .25s, color .25s; }
+  .cmd button:hover { background: var(--butter); color: #141123; }
+  .cmd button:focus-visible { outline-color: var(--butter); outline-offset: 1px; }
+  .cmd button svg { width: 16px; height: 16px; flex: none; }
+  .cmd::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 20%, #a9a5f35c 50%, transparent 80%); transform: translateX(-100%); pointer-events: none; }
   .cmd.sent::after { animation: sweep .75s var(--ease); }
-  .cmd.sent button { color: var(--code-accent); }
+  .cmd.sent button { background: var(--butter); color: #141123; }
   .cmd.sent button path { stroke-dasharray: 24; animation: draw .4s var(--ease) both; }
   @keyframes sweep { to { transform: translateX(100%); } }
   @keyframes draw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
-  @media (max-width: 560px) { .cmd button { min-width: 52px; padding: 0; } .cmd button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .cmd .ps { padding-left: 14px; } .cmd code { padding-inline: 10px; font-size: .86rem; } }
+  @media (max-width: 560px) { .cmd button { min-width: 44px; padding: 0; } .cmd button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .cmd .ps { padding-left: 14px; } .cmd code { padding-inline: 10px 8px; font-size: .86rem; } }
 
-  .pick { display: flex; flex-wrap: wrap; gap: 4px; justify-self: start; background: var(--surface-2); border-radius: 8px; padding: 4px; }
-  .pick button { min-height: 38px; border: 0; background: transparent; border-radius: 6px; padding: 0 16px; font-size: .92rem; font-weight: 500; color: var(--muted); cursor: pointer; transition: background-color .25s, color .25s, box-shadow .25s; }
-  .pick button:hover { color: var(--ink); }
-  .pick button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
+  .pick { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pick button { min-height: 40px; border: 1px solid var(--line); background: none; border-radius: 99px; padding: 0 16px; font-size: .92rem; font-weight: 500; cursor: pointer; transition: background-color .3s, color .3s, border-color .3s; }
+  .pick button:hover { border-color: var(--accent); }
+  .pick button[aria-pressed="true"] { background: var(--lilac); border-color: var(--lilac); color: #141123; }
 
-  .expect { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 10px; font-size: .95rem; background: var(--done-soft); border-radius: 6px; padding: 10px 14px; }
-  .expect svg { width: 18px; height: 18px; margin-top: 4px; color: var(--done); }
-  .expect b.k { font-weight: 600; color: var(--done); }
-  .spec { border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .94rem; }
+  .expect { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 10px; font-size: .97rem; background: var(--expect); color: var(--expect-ink); border-radius: 14px; padding: 11px 16px; }
+  .expect svg { width: 18px; height: 18px; margin-top: 4px; }
+  .expect b.k { font-weight: 600; }
+  .spec { border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .95rem; }
   .spec-w { overflow-x: auto; }
   .spec th, .spec td { text-align: left; padding: 7px 18px 7px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
-  .spec thead th { font-weight: 500; color: var(--muted); font-size: .86rem; }
-  .shot { display: block; width: 100%; padding: 0; border: 0; background: var(--surface-2); border-radius: 8px; overflow: hidden; cursor: zoom-in; align-self: start; box-shadow: 0 0 0 1px var(--line); }
+  .spec thead th { font-weight: 500; color: var(--muted); font-size: .88rem; }
+  .shot { display: block; width: 100%; padding: 0; border: 0; background: var(--surface-2); border-radius: 14px; overflow: hidden; cursor: zoom-in; box-shadow: 0 0 0 1px var(--line); }
   .shot img { display: block; width: 100%; height: auto; transition: transform .6s var(--ease); }
   .shot:hover img { transform: scale(1.025); }
 
   .act { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
-  .go { position: relative; min-height: 44px; display: inline-flex; align-items: center; gap: 9px; padding: 0 22px; border: 0; background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: .98rem; cursor: pointer; text-decoration: none;
-    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px)); transition: background-color .25s; }
-  .go:hover { background: color-mix(in srgb, var(--accent) 84%, var(--ink)); }
-  .go:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: -5px; }
-  .go svg { width: 17px; height: 17px; transition: transform .3s var(--ease); } .go:hover svg.arr { transform: translateX(4px); }
-  .step.done .act .go { background: var(--surface-2); color: var(--ink); } .step.done .act .go:focus-visible { outline-color: var(--ink); }
-  .act .ghost { min-height: 44px; }
-
+  .go { min-height: 48px; display: inline-flex; align-items: center; gap: 12px; padding: 0 10px 0 22px; border: 0; border-radius: 99px; background: var(--btn); color: var(--btn-ink); font-weight: 500; font-size: 1rem; cursor: pointer; text-decoration: none; transition: background-color .25s; }
+  .go:hover { background: color-mix(in srgb, var(--btn) 84%, var(--accent)); }
+  .go.undo { background: var(--surface-2); color: var(--ink); padding-right: 22px; }
+  .ghost { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border: 0; background: none; border-radius: 99px; color: var(--muted); font-size: .96rem; text-decoration: none; cursor: pointer; transition: color .2s, background-color .2s; }
+  .ghost:hover { color: var(--ink); background: var(--surface-2); } .ghost svg { width: 16px; height: 16px; }
   .fixes { border-top: 1px solid var(--line); }
-  .after { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 14px; padding-left: 56px; }
+  .after { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 14px; padding-left: 58px; }
   .after p { flex-basis: 100%; color: var(--muted); }
-  @media (max-width: 560px) { .after { padding-left: 42px; } }
+  @media (max-width: 560px) { .after { padding-left: 40px; } }
 
-  /* ---------- help, files ---------- */
-  .more { display: grid; gap: 16px; scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 20px); min-width: 0; }
-  .more h2 { font-size: 1.5rem; line-height: 1.3; }
+  /* ---------- before / after ---------- */
+  #compare .pick { margin-bottom: 18px; }
+  #compare .pick button { color: #fff; border-color: #ffffff59; } #compare .pick button:hover { border-color: var(--lilac); }
+  #compare .pick button[aria-pressed="true"] { color: #141123; border-color: var(--lilac); }
+  #compare :focus-visible { outline-color: var(--lilac); }
+  .cmp { position: relative; display: grid; grid-template-columns: 1fr 1fr; background: #0a0716; border-radius: 20px; overflow: hidden; box-shadow: 0 0 0 1.5px var(--card-line); }
+  .cmp section { min-width: 0; } .cmp section + section { border-left: 1.5px solid var(--card-line); }
+  .cmp h3 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; padding: 13px 20px; border-bottom: 1px solid var(--code-line); font: 400 .88rem/1.5 var(--mono); color: var(--code-dim); overflow-wrap: anywhere; }
+  .cmp h3 b { font: 500 .92rem/1.5 var(--sans); color: #fff; }
+  .cmp pre { font: .92rem/1.6 var(--mono); padding: 14px 0 18px; overflow-x: auto; }
+  .cmp pre code { display: block; width: max-content; min-width: 100%; }
+  .cmp .l { display: block; padding: 3px 20px 3px 40px; position: relative; color: var(--code-dim); transition: color .3s; }
+  .cmp section:hover .l { color: var(--code-ink); }
+  .cmp .l::before { content: attr(data-m); position: absolute; left: 19px; }
+  .cmp section + section .l { padding-left: 62px; } .cmp section + section .l::before { left: 40px; }
+  .cmp .del { background: var(--del); color: var(--del-ink) !important; } .cmp .add { background: var(--add); color: var(--add-ink) !important; }
+  .cmp .vs { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; border-radius: 50%; display: grid; place-items: center; background: var(--butter); color: #141123; }
+  .cmp .vs svg { width: 22px; height: 22px; }
+  .why { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px 32px; margin-top: 22px; align-items: start; }
+  .why p { color: var(--soft); max-width: 60ch; } .why .cmd { background: #0a0716; box-shadow: 0 0 0 1px #ffffff29; }
+  .why .lbl { color: #fff; }
+  @media (max-width: 820px) { .cmp, .why { grid-template-columns: minmax(0, 1fr); } .cmp section + section { border-left: 0; border-top: 1.5px solid var(--card-line); } .cmp .vs { display: none; } .cmp pre { font-size: .84rem; } .cmp section .l.l { padding-left: 30px; } .cmp section .l.l::before { left: 12px; } }
+
+  /* ---------- help ---------- */
+  .more { display: grid; grid-template-columns: minmax(0, .42fr) minmax(0, 1.58fr); gap: 20px 48px; padding: clamp(44px, 5vw, 76px) clamp(14px, 4vw, 56px); }
+  .more h2 { font-size: clamp(1.7rem, 3.1vw, 2.7rem); line-height: 1.28; font-weight: 400; letter-spacing: -.01em; }
+  @media (max-width: 900px) { .more { grid-template-columns: minmax(0, 1fr); } }
   details { border-bottom: 1px solid var(--line); interpolate-size: allow-keywords; }
   .help { border-top: 1px solid var(--line); }
-  summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) 18px; gap: 14px; align-items: center; min-height: 52px; padding: 10px 4px; font-weight: 500; transition: color .2s; }
+  summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) 18px; gap: 14px; align-items: center; min-height: 56px; padding: 11px 4px; font-weight: 500; transition: color .2s; }
   summary::-webkit-details-marker { display: none; }
   summary:hover { color: var(--accent); }
   summary::after { content: ""; width: 9px; height: 9px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform .35s var(--ease); justify-self: center; }
   details[open] > summary::after { transform: translateY(2px) rotate(225deg); }
   details::details-content { height: 0; overflow: clip; opacity: 0; transition: height .42s var(--ease), opacity .3s, content-visibility .42s allow-discrete; }
   details[open]::details-content { height: auto; opacity: 1; }
-  details > div { padding: 2px 4px 18px; display: grid; gap: 12px; max-width: 80ch; min-width: 0; }
-  .snip { margin: 0; background: var(--code-bg); color: var(--code-ink); font: .9rem/1.65 var(--mono); padding: 14px 18px; border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
-  footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var(--muted); font-size: .92rem; }
-  footer p { max-width: 90ch; }
+  details > div { padding: 2px 4px 20px; display: grid; gap: 12px; max-width: 80ch; min-width: 0; }
+  .snip { background: var(--code); color: var(--code-ink); font: .9rem/1.65 var(--mono); padding: 15px 18px; border-radius: 16px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
+  footer { padding: 0 clamp(14px, 4vw, 56px) 44px; color: var(--muted); font-size: .94rem; }
+  footer p { max-width: 90ch; border-top: 1px solid var(--line); padding-top: 20px; }
 
   .zoom { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; cursor: zoom-out; border: 0; background: transparent;
     padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
   .zoom i { position: absolute; inset: 0; background: var(--scrim); }
-  .zoom img { position: relative; width: auto; max-width: min(100%, 1400px); max-height: 100%; min-height: 0; border-radius: 8px; transform-origin: 0 0; }
+  .zoom img { position: relative; width: auto; max-width: min(100%, 1400px); max-height: 100%; min-height: 0; border-radius: 12px; transform-origin: 0 0; }
 
-  @media (prefers-reduced-motion: reduce) { *, *::before, *::after, ::details-content { animation: none !important; transition: none !important; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after, ::details-content { animation: none !important; transition: none !important; } .belt { overflow-x: auto; } }
 </style>
 </head>
 <body>
-<div class="hero">
-  <div class="shell">
-    <div class="bar">
-      <span class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 12h4l3-8 5 16 3-8h5"/></svg>Monitoring install</span>
-      <nav aria-label="ลิงก์ของหน้า">
-        <a class="ghost" href="https://github.com/oxrex56-art/bdokit/tree/main/monitoring-install" target="_blank" rel="noopener">GitHub</a>
-        <button class="ghost" type="button" id="theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg><span></span></button>
-      </nav>
+<div class="block frame">
+  <div class="stagebox">
+    <canvas class="velvet" id="velvet" aria-hidden="true"></canvas>
+    <div class="tab tl"><span class="brand"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 12h4l3-8 5 16 3-8h5"/></svg></i>Monitoring install</span></div>
+    <nav class="links" aria-label="ส่วนของหน้า"><a href="#jobs">เลือกงาน</a><a href="#compare">สคริปต์แก้อะไรบ้าง</a><a href="#help">ถ้าติดปัญหา</a></nav>
+    <div class="tab tr">
+      <a class="pill hide-s" href="https://github.com/oxrex56-art/bdokit/tree/main/monitoring-install" target="_blank" rel="noopener">GitHub</a>
+      <a class="pill solid" href="#jobs"><span class="dot"><svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>เลือกงาน</a>
     </div>
-    <div class="hero-grid">
-      <header>
-        <h1><span>ติดตั้งระบบเฝ้าระวัง</span> <span>ทีละคำสั่ง</span></h1>
-        <p class="lead">ตั้งแต่สร้าง VM บน ESXi จนทุกเครื่องรายงานเข้า Zabbix 8.0 และ Wazuh 4.14 เลือกงาน แล้วคัดลอกคำสั่งไปวาง สคริปต์หา IP เองและถามเฉพาะสิ่งที่ต้องรู้</p>
-        <ul class="facts" id="facts"></ul>
-      </header>
-      <div class="map"><canvas id="map" role="img" aria-label="แผนภาพเครื่อง Linux และ Windows ส่งข้อมูลเข้า Zabbix และ Wazuh server"></canvas></div>
-    </div>
+    <div class="demo" id="demo"></div>
+    <header class="copy">
+      <h1 aria-label="ติดตั้งระบบเฝ้าระวัง ทีละคำสั่ง"><span>ติดตั้งระบบเฝ้าระวัง</span><span><svg viewBox="0 0 75 80" aria-hidden="true"><defs><linearGradient id="ga" x2="0" y2="1"><stop stop-color="#fbf3b8"/><stop offset="1" stop-color="#efdc84"/></linearGradient><linearGradient id="gb" x2="0" y2="1"><stop stop-color="#8c87ec"/><stop offset="1" stop-color="#6b66d4"/></linearGradient><linearGradient id="gc" x2="0" y2="1"><stop stop-color="#c4c1fb"/><stop offset="1" stop-color="#9e99f0"/></linearGradient></defs><path fill="#e2cd6c" d="M2 58l35.5 14L73 58v5L37.5 77 2 63z"/><path fill="url(#ga)" d="M37.5 44L73 58 37.5 72 2 58z"/><path fill="#5b56c2" d="M2 42l35.5 14L73 42v5L37.5 61 2 47z"/><path fill="url(#gb)" d="M37.5 28L73 42 37.5 56 2 42z"/><path fill="#8a85e6" d="M2 22l35.5 14L73 22v5L37.5 41 2 27z"/><path fill="url(#gc)" d="M37.5 8L73 22 37.5 36 2 22z"/></svg>ทีละคำสั่ง</span></h1>
+      <a class="cta" href="#jobs"><span class="dot"><svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>เริ่มติดตั้ง</a>
+      <hr>
+      <p class="lead">ตั้งแต่สร้าง VM บน ESXi จนทุกเครื่องรายงานเข้า Zabbix 8.0 และ Wazuh 4.14 คัดลอกคำสั่งไปวาง สคริปต์หา IP เองและถามเฉพาะสิ่งที่ต้องรู้</p>
+    </header>
+    <div class="tab bl" role="group" aria-label="โหมดมืด"><span>โหมดมืด</span><button class="pill" type="button" id="dark-on">เปิด</button><button class="pill" type="button" id="dark-off">ปิด</button></div>
   </div>
+  <div class="runs"><span>ใช้ได้กับ</span><div class="belt"><ul id="belt"></ul></div></div>
 </div>
 
-<div class="shell work">
-  <div class="side">
-    <div class="scroller">
-      <nav class="routes" id="routes" aria-label="เลือกงานที่จะทำ"><div class="glider" id="glider"></div></nav>
-    </div>
-    <div class="jump">
-      <a class="ghost" href="#help">ถ้าติดปัญหา</a>
-    </div>
+<section class="block panel" id="jobs">
+  <div class="wide">
+    <div class="phd"><h2>เลือกงานที่จะทำ</h2><p>ทำเรียงจาก 1 ถึง 3 ถ้ามีเครื่องหรือมี server อยู่แล้ว ข้ามไปช่วงที่ต้องการได้เลย หน้านี้จำขั้นที่ทำเสร็จไว้ให้ในเบราว์เซอร์นี้</p></div>
+    <div class="cards" id="cards"></div>
   </div>
+</section>
 
-  <main>
+<div class="dock" id="dock"><div class="scroller"><nav class="routes" id="routes" aria-label="สลับงาน"><div class="glider" id="glider"></div></nav></div></div>
+
+<main>
+  <div class="block bench"><div class="wide">
+    
     <section id="panel" aria-labelledby="p-title">
       <div class="phead" id="p-head">
         <h2 id="p-title"></h2>
@@ -298,6 +381,17 @@
       <ol class="steps" id="p-steps"></ol>
       <div class="after" id="p-after"></div>
     </section>
+  </div></div>
+
+  <section class="block panel" id="compare">
+    <div class="wide">
+      <div class="phd"><h2>สคริปต์แก้อะไรในเครื่อง</h2><p>เทียบไฟล์ตั้งค่าก่อนและหลังรันสคริปต์ ใช้ตรวจเครื่องของคุณเองได้เมื่อ agent ไม่ขึ้นในหน้าเว็บ ตัวอย่างนี้ server คือ 10.10.10.129</p></div>
+      <div class="pick" id="cmp-pick" role="group" aria-label="เลือกไฟล์"></div>
+      <div class="cmp" id="cmp"></div>
+      <div class="why" id="cmp-why"></div>
+    </div>
+  </section>
+  <div class="wide">
   <section class="more" id="help">
     <h2>ถ้าติดปัญหา</h2>
     <div class="help">
@@ -343,12 +437,60 @@ exit</pre>
       <p>อ่าน <a href="https://github.com/oxrex56-art/bdokit/blob/main/monitoring-install/manual-zabbix-agent2-linux.md" target="_blank" rel="noopener">คู่มือลง Zabbix agent2 บน Linux</a></p>
     </div></details>
     </div></section>
-  </main>
-</div>
-<footer><div class="shell"><p>รหัสผ่านทุกตัวให้พิมพ์เองตอนเครื่องถาม อย่าวางรหัสผ่านลงในหน้านี้หรือในแชต และเปลี่ยนรหัสผ่านเริ่มต้นของ Zabbix (Admin / zabbix) ทันทีหลังเข้าระบบครั้งแรก</p></div></footer>
+  </div>
+</main>
+<footer class="wide"><p>รหัสผ่านทุกตัวให้พิมพ์เองตอนเครื่องถาม อย่าวางรหัสผ่านลงในหน้านี้หรือในแชต และเปลี่ยนรหัสผ่านเริ่มต้นของ Zabbix (Admin / zabbix) ทันทีหลังเข้าระบบครั้งแรก</p></footer>
 
 <script>
 (function () {
+  /* sample screens: [kind, text, typed answer]; wording is what the scripts print
+     $ and > typed command, ? question with typed answer, # step, ok, - plain, . dim */
+  var T_SSH = [['>', 'ssh hr@10.10.10.150'], ['-', "The authenticity of host '10.10.10.150' can't be established."], ['?', 'Are you sure you want to continue connecting (yes/no/[fingerprint])? ', 'yes'], ['-', "hr@10.10.10.150's password:"], ['.', '(พิมพ์รหัสแล้วกด Enter จอจะไม่แสดงตัวอักษร)'], ['$', '', '[hr@localhost ~]']];
+  var T_IP = [['$', 'sudo bash -c "$(curl -fsSL …/lock-ip.sh)"'], ['-', '  Connection : ens192 (ens192)\n  IP address : 10.10.10.129/24\n  Gateway    : 10.10.10.1\n  DNS        : 10.10.10.1\n  Now        : auto'], ['?', 'Keep this machine on 10.10.10.129 permanently? [y/N] ', 'y'], ['ok', 'Locked: 10.10.10.129 (fixed).']];
+  var Z_END = [['#', 'ติดตั้งแพ็กเกจ Zabbix'], ['#', 'ทดสอบล็อกอินฐานข้อมูล'], ['ok', 'ล็อกอินฐานข้อมูลได้'], ['#', 'ตรวจผลสุดท้าย'], ['ok', 'zabbix-server ทำงาน'], ['ok', 'Zabbix server รอรับ agent ที่พอร์ต 10051'], ['ok', 'หน้าเว็บตอบแล้ว (หน้าล็อกอิน)'], ['-', '================ ติดตั้งเสร็จ ================\nเปิดเบราว์เซอร์ไปที่   http://10.10.10.129/\n  Username : Admin   (A ตัวใหญ่)']];
+  var T_ZBX = [
+    [['$', 'sudo bash -c "$(curl -fsSL …/install-zabbix.sh)" install -q'], ['ok', 'ที่เหลือสคริปต์ทำเองจนจบ (ประมาณ 5-10 นาที)']].concat(Z_END),
+    [['$', 'sudo bash -c "$(curl -fsSL …/install-zabbix.sh)" install -c'], ['?', 'ตัดออก: ', '1,4'], ['?', 'รหัส Admin ใหม่ (Enter = ใช้ zabbix ไปก่อน): ', ''], ['?', 'พิมพ์ซ้ำอีกครั้ง: ', ''], ['ok', 'ที่เหลือสคริปต์ทำเองจนจบ (ประมาณ 5-10 นาที)']].concat(Z_END)
+  ];
+  var T_WAZ = [['$', 'sudo env WAZUH_IGNORE_CHECK=1 bash -c "$(curl -fsSL …/install-wazuh.sh)"'], ['#', 'ตรวจทรัพยากรเครื่อง'], ['-', 'CPU: 4 คอร์ | RAM: ~8 GiB | ที่ว่างบน /var: 80 GB'], ['#', 'ดาวน์โหลด wazuh-install.sh (สาย 4.14)'], ['#', 'เริ่มติดตั้ง all-in-one (ใช้เวลาประมาณ 10-20 นาที)'], ['.', '(ข้อความของตัวติดตั้ง Wazuh จะไหลขึ้นยาว รอจนจบ)'], ['-', '================ ติดตั้ง Wazuh เสร็จ ================\nเปิดเบราว์เซอร์ไปที่  https://10.10.10.129/']];
+  var L_Z = [['#', 'ติดตั้ง Zabbix agent2 8.0'], ['ok', 'zabbix-agent2 8.0.0 ทำงานแล้ว']], L_W = [['#', 'ติดตั้ง Wazuh agent 4.14.x'], ['ok', 'wazuh-agent ทำงานแล้ว'], ['ok', 'Wazuh agent ต่อกับ server 10.10.10.129 แล้ว']], L_E = [['#', 'เสร็จแล้ว']];
+  var L_ADD = [['ok', "Host 'web01' added to Zabbix (group 'Linux servers')"]], L_CMD = 'sudo bash -c "$(curl -fsSL …/install-agents-linux.sh)" install ';
+  var Q = { name: ['?', 'ชื่อ agent [web01]: ', ''], z: ['?', 'Zabbix server IP: ', '10.10.10.129'], pw: ['?', 'รหัสผ่าน Admin ของ Zabbix: ', ''], w: ['?', 'Wazuh manager IP: ', '10.10.10.129'] };
+  var T_LIN = [
+    [['$', L_CMD + '-q'], ['?', 'IP ของ server: ', '10.10.10.129'], ['ok', 'ที่ 10.10.10.129 พบ: Zabbix Wazuh']].concat(L_Z, L_W, L_E),
+    [['$', L_CMD + '-c'], ['?', 'เลือก 1, 2 หรือ 3: ', '3'], Q.name, Q.z, Q.pw, ['?', 'Wazuh manager IP [10.10.10.129]: ', '']].concat(L_Z, L_ADD, L_W, L_E),
+    [['$', L_CMD + '-t zabbix'], Q.name, Q.z, Q.pw].concat(L_Z, L_ADD, L_E),
+    [['$', L_CMD + '-t wazuh'], Q.name, Q.w].concat(L_W, L_E)
+  ];
+  var W_Z = [['#', 'Zabbix agent2 8.0'], ['-', 'Firewall: port 10050 allowed from 10.10.10.129'], ['ok', 'Zabbix Agent 2: Running']], W_W = [['#', 'Wazuh agent'], ['ok', 'WazuhSvc: Running'], ['ok', 'Wazuh agent connected to the manager 10.10.10.129']], W_E = [['ok', 'Done']];
+  var W_ADD = [['ok', "Host 'WIN01' added to Zabbix (group 'Windows servers')"]], W_CMD = '… & $env:TEMP\\Install-Agents.ps1 ', WQ = { z: ['?', 'Zabbix server IP: ', '10.10.10.129'], pw: ['?', 'Zabbix Admin password: ', '********'], w: ['?', 'Wazuh manager IP: ', '10.10.10.129'] };
+  var T_WIN = [
+    [['>', W_CMD + '-Quick'], ['?', 'Server IP: ', '10.10.10.129'], ['ok', 'Found on 10.10.10.129: Zabbix, Wazuh']].concat(W_Z, W_W, W_E),
+    [['>', W_CMD + '-Choose'], ['?', 'Type 1, 2 or 3: ', '3'], ['?', 'Agent name [WIN01]: ', ''], WQ.z, WQ.pw, ['?', 'Wazuh manager IP [10.10.10.129]: ', '']].concat(W_Z, W_ADD, W_W, W_E),
+    [['>', W_CMD + '-Zabbix'], WQ.z, WQ.pw].concat(W_Z, W_ADD, W_E),
+    [['>', W_CMD + '-Wazuh'], WQ.w].concat(W_W, W_E)
+  ];
+
+  /* before / after: [marker, line] */
+  var DIFFS = [
+    { name: 'Zabbix agent', file: '/etc/zabbix/zabbix_agent2.conf',
+      a: [['', 'LogFile=/var/log/zabbix/zabbix_agent2.log'], ['-', 'Server=127.0.0.1'], ['-', 'ServerActive=127.0.0.1'], ['-', 'Hostname=Zabbix server'], ['', 'Include=/etc/zabbix/zabbix_agent2.d/*.conf']],
+      b: [['', 'LogFile=/var/log/zabbix/zabbix_agent2.log'], ['+', 'Server=10.10.10.129'], ['+', 'ServerActive=10.10.10.129'], ['+', 'Hostname=web01'], ['', 'Include=/etc/zabbix/zabbix_agent2.d/*.conf'], ['+', 'HostMetadata=Linux']],
+      why: 'Server และ ServerActive ต้องเป็นตัวเลข IP ของ Zabbix server ส่วน Hostname ต้องไม่ซ้ำกับเครื่องอื่น บรรทัด HostMetadata ทำให้ server รู้ว่าเป็นเครื่อง Linux แล้วเพิ่มเครื่องนี้ให้เอง',
+      cmd: "sudo grep -E '^(Server|ServerActive|Hostname|HostMetadata)=' /etc/zabbix/zabbix_agent2.conf" },
+    { name: 'Wazuh agent', file: '/var/ossec/etc/ossec.conf',
+      a: [['', '<client>'], ['', '  <server>'], ['-', '    <address>MANAGER_IP</address>'], ['', '    <port>1514</port>'], ['', '    <protocol>tcp</protocol>'], ['', '  </server>']],
+      b: [['', '<client>'], ['', '  <server>'], ['+', '    <address>10.10.10.129</address>'], ['', '    <port>1514</port>'], ['', '    <protocol>tcp</protocol>'], ['', '  </server>']],
+      why: 'แก้บรรทัดเดียวคือ address ให้เป็น IP ของ Wazuh server ถ้ายังเป็น MANAGER_IP หรือ IP เก่า agent จะไม่ขึ้น Active',
+      cmd: "sudo grep '<address>' /var/ossec/etc/ossec.conf" },
+    { name: 'ล็อก IP', file: '/etc/sysconfig/network-scripts/ifcfg-ens192',
+      a: [['', 'NAME=ens192'], ['', 'DEVICE=ens192'], ['', 'ONBOOT=yes'], ['-', 'BOOTPROTO=dhcp']],
+      b: [['', 'NAME=ens192'], ['', 'DEVICE=ens192'], ['', 'ONBOOT=yes'], ['+', 'BOOTPROTO=none'], ['+', 'IPADDR=10.10.10.129'], ['+', 'PREFIX=24'], ['+', 'GATEWAY=10.10.10.1'], ['+', 'DNS1=10.10.10.1']],
+      why: 'เปลี่ยนจากรับ IP อัตโนมัติ (DHCP) เป็น IP คงที่เลขเดิม server จะไม่เปลี่ยนเลขหลังรีสตาร์ต แล้ว agent ก็ไม่หลุด',
+      cmd: 'nmcli -g ipv4.method,ipv4.addresses con show ens192' }
+  ];
+  var RUNS_ON = ['VMware ESXi', 'Oracle Linux 8', 'RHEL 8, 9', 'Rocky Linux 8, 9', 'AlmaLinux 8, 9', 'Ubuntu 20.04 ถึง 24.04', 'Debian 11 ถึง 13', 'Windows Server 2016 ถึง 2025', 'Windows 10, 11'];
+
   var RAW = 'https://raw.githubusercontent.com/oxrex56-art/bdokit/main/monitoring-install/';
   var run = function (f) { return 'sudo bash -c "$(curl -fsSL ' + RAW + f + ')"'; };
   var ps = function (o) { return 'powershell -ep bypass -c "iwr -useb ' + RAW + 'Install-Agents.ps1 -OutFile $env:TEMP\\Install-Agents.ps1; & $env:TEMP\\Install-Agents.ps1' + o + '"'; };
@@ -356,7 +498,7 @@ exit</pre>
   // optional first step of every Linux route: type and paste from a Windows machine over SSH
   var SSH_STEP = { w: 'win', t: 'เข้าเครื่อง Linux จาก cmd ของ Windows ด้วย SSH', opt: 'ทางเลือก วางคำสั่งง่ายกว่าพิมพ์ที่หน้าจอ VM',
     n: 'เปิด <code>cmd</code> ธรรมดาที่เครื่อง Windows ของคุณ แล้วพิมพ์ <code>ssh ชื่อผู้ใช้@IP</code> แก้ตัวอย่างข้างล่างเป็นของคุณ<br>• <b>ชื่อผู้ใช้</b> คือชื่อที่ใช้ล็อกอินเครื่อง Linux เช่น <code>hr</code> ไม่ใช่ชื่อผู้ใช้ Windows<br>• <b>IP</b> ดูที่หน้าจอเครื่อง Linux ด้วยคำสั่ง <code>hostname -I</code><br>• ครั้งแรกจะถาม <code>Are you sure you want to continue connecting</code> พิมพ์ <code>yes</code> เต็มคำ<br>• ใส่รหัสผ่านของผู้ใช้ Linux นั้น ตอนพิมพ์จะไม่เห็นตัวอักษร เป็นเรื่องปกติ<br>เข้าได้แล้วให้วางคำสั่งของเครื่อง Linux ในหน้าต่างนี้ได้เลย (คลิกขวาเพื่อวาง) เลิกใช้พิมพ์ <code>exit</code>',
-    c: ['ssh hr@10.10.10.150'],
+    c: ['ssh hr@10.10.10.150'], term: T_SSH,
     e: 'พรอมต์ขึ้นเป็นชื่อเครื่อง Linux เช่น <code>[hr@localhost ~]$</code>',
     fix: [
       ['ขึ้น <code>ssh is not recognized</code>', 'เครื่อง Windows ยังไม่มี OpenSSH Client เปิด PowerShell แบบ administrator แล้วรัน', 'win', ['Add-WindowsCapability -Online -Name OpenSSH.Client~~~~0.0.1.0']],
@@ -392,7 +534,7 @@ exit</pre>
         { w: 'con', t: 'ติดตั้งแล้วรีสตาร์ต', n: 'กด <code>Begin Installation</code> รอจนเสร็จแล้วกด <code>Reboot System</code> หลังบูตใหม่ หน้าต้อนรับเลือก English แล้วกด Next ไปเรื่อย ๆ จนถึงหน้าเดสก์ท็อป', img: 'os-05-begin', alt: 'ปุ่ม Begin Installation', c: [] },
         { w: 'con', t: 'เปิด Terminal', n: 'คลิก <code>Activities</code> มุมซ้ายบน แล้วคลิกไอคอน Terminal (หน้าจอสีดำ) ที่แถบซ้าย หรือคลิกจุดเก้าจุดแล้วหา Terminal ใน Terminal วางคำสั่งด้วย Ctrl+Shift+V', img: 'os-06-apps', alt: 'เมนู Activities และแอปทั้งหมด', c: [] },
         { w: 'lin', t: 'ตรวจว่าออกอินเทอร์เน็ตได้และใช้ sudo ได้', n: 'บรรทัดแรกต้องได้ <code>2 received</code> บรรทัดที่สองจะถามรหัสผ่านของผู้ใช้ ถ้าขึ้น <code>not in the sudoers file</code> แปลว่าลืมติ๊ก administrator ให้รันบรรทัดที่สามแล้วใส่รหัส root จากนั้นออกจากระบบแล้วเข้าใหม่', c: ['ping -c 2 8.8.8.8', 'sudo -v', 'su -c "usermod -aG wheel $USER"'] },
-        { w: 'lin', t: 'ล็อก IP ของเครื่องไว้', n: 'สคริปต์หา IP ปัจจุบัน gateway และ DNS เอง แสดงให้ดูแล้วถาม y/N ไม่ต้องตั้ง IP เองในหน้า Settings', c: [run('lock-ip.sh')], e: 'Locked: ตามด้วย IP ของเครื่อง เครื่องพร้อมแล้ว' }
+        { w: 'lin', t: 'ล็อก IP ของเครื่องไว้', n: 'สคริปต์หา IP ปัจจุบัน gateway และ DNS เอง แสดงให้ดูแล้วถาม y/N ไม่ต้องตั้ง IP เองในหน้า Settings', c: [run('lock-ip.sh')], term: T_IP, e: 'Locked: ตามด้วย IP ของเครื่อง เครื่องพร้อมแล้ว' }
       ] },
     { id: 'vm-windows', wide: true, icon: 'vmwin', start: 'ยังไม่มีเครื่อง Windows เริ่มที่นี่', name: 'สร้าง VM และลง Windows Server 2022', on: 'บน ESXi สำหรับเครื่องที่จะลง agent · 20 ถึง 30 นาที', title: 'สร้าง VM และติดตั้ง Windows Server 2022',
       meta: [['ใช้กับ', 'VMware ESXi (หน้าเว็บ)'], ['ใช้เวลา', '20 ถึง 30 นาที'], ['ต้องมี', 'ไฟล์ ISO Windows Server 2022 ในโฟลเดอร์ ISO ของ datastore']],
@@ -414,7 +556,7 @@ exit</pre>
       meta: [['ใช้กับ', 'Oracle Linux 8'], ['ใช้เวลา', '5 ถึง 10 นาที'], ['ต้องมี', 'อินเทอร์เน็ต, สิทธิ์ sudo']],
       steps: [
         SSH_STEP,
-        { w: 'lin', t: 'ติดตั้ง Zabbix server คำสั่งเดียวจบ', n: 'ทั้งสองแบบลง server ฐานข้อมูล และหน้าเว็บให้ครบ ไม่ต้องกรอกหน้าตั้งค่าในเว็บ<br>• <b>แบบสั้น</b> ไม่ถามอะไรเลย ล็อกอินครั้งแรกด้วย <code>Admin</code> / <code>zabbix</code> แล้วเปลี่ยนรหัสเอง<br>• <b>เลือกเอง</b> แสดงส่วนเสริม 4 อย่าง พิมพ์เลขที่จะตัดออก เช่น <code>1,4</code> ได้แก่ 1 agent บน server, 2 รับ agent อัตโนมัติ, 3 เปลี่ยนรหัส Admin, 4 ล็อก IP<br>ถ้าเครื่องนี้มี Zabbix 6.4 สคริปต์จะถามก่อนอัปเกรดเป็น 8.0 พิมพ์ <code>y</code> (สำรองฐานข้อมูลให้ก่อน) ถ้าค้างกลางทาง รันคำสั่งเดิมซ้ำได้', c: [], pick: [['แบบสั้น (แนะนำ)', run('install-zabbix.sh') + ' install -q'], ['เลือกเอง', run('install-zabbix.sh') + ' install -c']], e: 'กรอบ <b>ติดตั้งเสร็จ</b> ทุกบรรทัดขึ้น [OK] พร้อมที่อยู่เว็บ ชื่อผู้ใช้ และ IP ของ server' },
+        { w: 'lin', t: 'ติดตั้ง Zabbix server คำสั่งเดียวจบ', n: 'ทั้งสองแบบลง server ฐานข้อมูล และหน้าเว็บให้ครบ ไม่ต้องกรอกหน้าตั้งค่าในเว็บ<br>• <b>แบบสั้น</b> ไม่ถามอะไรเลย ล็อกอินครั้งแรกด้วย <code>Admin</code> / <code>zabbix</code> แล้วเปลี่ยนรหัสเอง<br>• <b>เลือกเอง</b> แสดงส่วนเสริม 4 อย่าง พิมพ์เลขที่จะตัดออก เช่น <code>1,4</code> ได้แก่ 1 agent บน server, 2 รับ agent อัตโนมัติ, 3 เปลี่ยนรหัส Admin, 4 ล็อก IP<br>ถ้าเครื่องนี้มี Zabbix 6.4 สคริปต์จะถามก่อนอัปเกรดเป็น 8.0 พิมพ์ <code>y</code> (สำรองฐานข้อมูลให้ก่อน) ถ้าค้างกลางทาง รันคำสั่งเดิมซ้ำได้', c: [], pick: [['แบบสั้น (แนะนำ)', run('install-zabbix.sh') + ' install -q'], ['เลือกเอง', run('install-zabbix.sh') + ' install -c']], term: T_ZBX, e: 'กรอบ <b>ติดตั้งเสร็จ</b> ทุกบรรทัดขึ้น [OK] พร้อมที่อยู่เว็บ ชื่อผู้ใช้ และ IP ของ server' },
         { w: 'win', t: 'เปิดเว็บแล้วล็อกอิน', n: 'เปิดที่อยู่ที่สคริปต์บอก เช่น <code>http://10.10.10.129/</code> จะเข้าหน้าล็อกอินทันที<br>Username <code>Admin</code> (A ตัวใหญ่) Password คือ <code>zabbix</code> ให้เปลี่ยนทันทีที่ User settings > Profile (ถ้าตั้งรหัสใหม่ไว้ในแบบเลือกเอง ให้ใช้รหัสนั้น)', c: [] },
         { w: 'lin', t: 'ดูที่อยู่เว็บอีกครั้ง', opt: 'เมื่อลืม', c: ['echo "http://$(hostname -I | awk \'{print $1}\')/"'], e: 'ที่อยู่ เช่น <code>http://10.10.10.129/</code>' }
       ] },
@@ -422,8 +564,8 @@ exit</pre>
       meta: [['ใช้กับ', 'Oracle Linux 8 (เครื่องเดียวกับ Zabbix ได้)'], ['ใช้เวลา', '10 ถึง 20 นาที'], ['ต้องมี', '4 CPU, 8 GB RAM, ดิสก์ว่าง 50 GB']],
       steps: [
         SSH_STEP,
-        { w: 'lin', t: 'ล็อก IP ของเครื่องไว้', opt: 'ข้ามได้ถ้าทำแล้ว', n: 'ถ้าทำในเส้นทาง Zabbix แล้วบนเครื่องเดียวกัน สคริปต์จะบอกว่า Already fixed', c: [run('lock-ip.sh')] },
-        { w: 'lin', t: 'ติดตั้ง Wazuh แบบ all-in-one', n: 'WAZUH_IGNORE_CHECK=1 ให้ตัวติดตั้งทำงานต่อบน Oracle Linux ซึ่ง Wazuh ไม่ได้รับรองอย่างเป็นทางการ', c: ['sudo env WAZUH_IGNORE_CHECK=1 bash -c "$(curl -fsSL ' + RAW + 'install-wazuh.sh)"'], e: 'Installation finished พร้อมรหัสผ่าน admin จดเก็บไว้ทันที' },
+        { w: 'lin', t: 'ล็อก IP ของเครื่องไว้', opt: 'ข้ามได้ถ้าทำแล้ว', n: 'ถ้าทำในเส้นทาง Zabbix แล้วบนเครื่องเดียวกัน สคริปต์จะบอกว่า Already fixed', c: [run('lock-ip.sh')], term: T_IP },
+        { w: 'lin', t: 'ติดตั้ง Wazuh แบบ all-in-one', n: 'WAZUH_IGNORE_CHECK=1 ให้ตัวติดตั้งทำงานต่อบน Oracle Linux ซึ่ง Wazuh ไม่ได้รับรองอย่างเป็นทางการ', c: ['sudo env WAZUH_IGNORE_CHECK=1 bash -c "$(curl -fsSL ' + RAW + 'install-wazuh.sh)"'], term: T_WAZ, e: 'Installation finished พร้อมรหัสผ่าน admin จดเก็บไว้ทันที' },
         { w: 'lin', t: 'ดูที่อยู่เว็บของเครื่องนี้', c: ['echo "https://$(hostname -I | awk \'{print $1}\')/"'], e: 'เปิดในเบราว์เซอร์ จะมีคำเตือนใบรับรอง กด Advanced แล้วไปต่อ' },
         { w: 'lin', t: 'ดูรหัสผ่าน admin ย้อนหลัง', opt: 'เมื่อลืม', c: ['sudo tar -O -xf /root/wazuh-install/wazuh-install-files.tar wazuh-install-files/wazuh-passwords.txt'], e: "บรรทัด <code>indexer_username: 'admin'</code> และรหัสผ่านบรรทัดถัดไป" }
       ] },
@@ -432,14 +574,14 @@ exit</pre>
       steps: [
         SSH_STEP,
         { w: 'lin', t: 'ตั้งชื่อเครื่องให้ไม่ซ้ำ', opt: 'ถ้ายังชื่อ localhost', n: 'ชื่อนี้คือชื่อที่จะขึ้นใน Zabbix และ Wazuh เปลี่ยนคำว่า web01 เป็นชื่อที่ต้องการ', c: ['sudo hostnamectl set-hostname web01'] },
-        { w: 'lin', t: 'ติดตั้ง agent', n: '<b>แบบสั้น</b> ถามแค่ IP ของ server เช่น <code>10.10.10.129</code> (เลขที่ใช้เปิดเว็บ Zabbix) สคริปต์ดูเองว่า server นั้นมี Zabbix หรือ Wazuh แล้วลงให้ตรงกัน จากนั้น server จะเพิ่มเครื่องนี้เอง<br>ใช้<b>เลือกเอง</b>เมื่อ<br>• Zabbix กับ Wazuh อยู่คนละ server<br>• อยากตั้งชื่อ agent เอง<br>• ลงแบบสั้นแล้วเครื่องไม่ขึ้นใน Zabbix แบบนี้จะถามรหัส Admin ของเว็บ Zabbix แล้วเพิ่มเครื่องให้ทันที<br>server เปลี่ยน IP เมื่อไร รันคำสั่งเดิมซ้ำแล้วใส่ IP ใหม่', c: [], pick: [['แบบสั้น (แนะนำ)', run('install-agents-linux.sh') + ' install -q'], ['เลือกเอง', run('install-agents-linux.sh') + ' install -c'], ['Zabbix อย่างเดียว', run('install-agents-linux.sh') + ' install -t zabbix'], ['Wazuh อย่างเดียว', run('install-agents-linux.sh') + ' install -t wazuh']], e: '<code>[OK] zabbix-agent2 … is running</code> และ <code>[OK] wazuh-agent is running</code>' },
+        { w: 'lin', t: 'ติดตั้ง agent', n: '<b>แบบสั้น</b> ถามแค่ IP ของ server เช่น <code>10.10.10.129</code> (เลขที่ใช้เปิดเว็บ Zabbix) สคริปต์ดูเองว่า server นั้นมี Zabbix หรือ Wazuh แล้วลงให้ตรงกัน จากนั้น server จะเพิ่มเครื่องนี้เอง<br>ใช้<b>เลือกเอง</b>เมื่อ<br>• Zabbix กับ Wazuh อยู่คนละ server<br>• อยากตั้งชื่อ agent เอง<br>• ลงแบบสั้นแล้วเครื่องไม่ขึ้นใน Zabbix แบบนี้จะถามรหัส Admin ของเว็บ Zabbix แล้วเพิ่มเครื่องให้ทันที<br>server เปลี่ยน IP เมื่อไร รันคำสั่งเดิมซ้ำแล้วใส่ IP ใหม่', c: [], pick: [['แบบสั้น (แนะนำ)', run('install-agents-linux.sh') + ' install -q'], ['เลือกเอง', run('install-agents-linux.sh') + ' install -c'], ['Zabbix อย่างเดียว', run('install-agents-linux.sh') + ' install -t zabbix'], ['Wazuh อย่างเดียว', run('install-agents-linux.sh') + ' install -t wazuh']], term: T_LIN, e: 'บรรทัด <code>[OK]</code> ของ <code>zabbix-agent2</code> และ <code>wazuh-agent</code> บอกว่าทำงานแล้ว' },
         { w: 'win', t: 'ตรวจว่าเครื่องขึ้นในหน้าเว็บ', n: '<b>Zabbix</b> เปิด Monitoring > Hosts จะเห็นชื่อเครื่องนี้ในกลุ่ม Linux servers ไอคอน ZBX จะเป็นสีเขียวภายใน 1 ถึง 2 นาที <b>Wazuh</b> เปิดหน้า Agents จะเห็นชื่อเครื่องนี้เป็น Active', c: [] }
       ] },
     { id: 'agent-windows', icon: 'win', name: 'Agent บน Windows', on: 'Windows Server 2016 ถึง 2025, Windows 10/11', title: 'ติดตั้ง agent บน Windows',
       meta: [['ใช้กับ', 'Windows Server และ Windows 10/11'], ['ใช้เวลา', '2 ถึง 3 นาที'], ['ต้องรู้', 'IP ของ server']],
       steps: [
         { w: 'win', t: 'เปิด Command Prompt แบบ Run as administrator', n: 'กด Start พิมพ์ <code>cmd</code> คลิกขวา เลือก Run as administrator (PowerShell แบบ administrator ก็ได้)', c: [] },
-        { w: 'win', t: 'ติดตั้ง agent', n: 'ใช้ได้ทั้ง cmd และ PowerShell<br><b>แบบสั้น</b> ถามแค่ IP ของ server เช่น <code>10.10.10.129</code> สคริปต์ดูเองว่า server นั้นมี Zabbix หรือ Wazuh แล้วลงให้ตรงกัน จากนั้น server จะเพิ่มเครื่องนี้เอง<br>ใช้<b>เลือกเอง</b>เมื่อ<br>• Zabbix กับ Wazuh อยู่คนละ server<br>• อยากตั้งชื่อ agent เอง<br>• ลงแบบสั้นแล้วเครื่องไม่ขึ้นใน Zabbix แบบนี้จะถามรหัส Admin ของเว็บ Zabbix แล้วเพิ่มเครื่องให้ทันที<br>ถ้ามี agent รุ่นเก่าอยู่ สคริปต์จะเปลี่ยนรุ่นให้ตรงกับ server', c: [], pick: [['แบบสั้น (แนะนำ)', ps(' -Quick')], ['เลือกเอง', ps(' -Choose')], ['Zabbix อย่างเดียว', ps(' -Zabbix')], ['Wazuh อย่างเดียว', ps(' -Wazuh')]], e: '<code>Zabbix Agent 2: Running</code> และ <code>WazuhSvc: Running</code>' },
+        { w: 'win', t: 'ติดตั้ง agent', n: 'ใช้ได้ทั้ง cmd และ PowerShell<br><b>แบบสั้น</b> ถามแค่ IP ของ server เช่น <code>10.10.10.129</code> สคริปต์ดูเองว่า server นั้นมี Zabbix หรือ Wazuh แล้วลงให้ตรงกัน จากนั้น server จะเพิ่มเครื่องนี้เอง<br>ใช้<b>เลือกเอง</b>เมื่อ<br>• Zabbix กับ Wazuh อยู่คนละ server<br>• อยากตั้งชื่อ agent เอง<br>• ลงแบบสั้นแล้วเครื่องไม่ขึ้นใน Zabbix แบบนี้จะถามรหัส Admin ของเว็บ Zabbix แล้วเพิ่มเครื่องให้ทันที<br>ถ้ามี agent รุ่นเก่าอยู่ สคริปต์จะเปลี่ยนรุ่นให้ตรงกับ server', c: [], pick: [['แบบสั้น (แนะนำ)', ps(' -Quick')], ['เลือกเอง', ps(' -Choose')], ['Zabbix อย่างเดียว', ps(' -Zabbix')], ['Wazuh อย่างเดียว', ps(' -Wazuh')]], term: T_WIN, e: '<code>Zabbix Agent 2: Running</code> และ <code>WazuhSvc: Running</code>' },
         { w: 'win', t: 'ตรวจว่าเครื่องขึ้นในหน้าเว็บ', n: '<b>Zabbix</b> เปิด Monitoring > Hosts จะเห็นชื่อเครื่องนี้ในกลุ่ม Windows servers ไอคอน ZBX จะเป็นสีเขียวภายใน 1 ถึง 2 นาที <b>Wazuh</b> เปิดหน้า Agents จะเห็นชื่อเครื่องนี้เป็น Active', c: [] }
       ] }
   ];
@@ -448,9 +590,14 @@ exit</pre>
   var DIM = {"os-01-boot": [802, 626], "os-02-summary": [1100, 718], "os-04-user": [1100, 717], "os-05-begin": [1100, 722], "os-06-apps": [1100, 764], "vm-01-create": [1100, 520], "vm-03-name-os": [1100, 680], "vm-04-hardware": [1100, 682], "vm-05-iso": [1100, 680], "vm-06-power": [1100, 591], "win-01-language": [1000, 777], "win-03-edition": [1000, 786], "win-05-custom": [1000, 777], "win-06-disk": [1000, 781], "win-08-password": [1000, 771]};
   var IMG = function (n) { return 'img/' + n + '.webp'; };
   var CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg>';
-  var ARROW = '<svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>';
+  var DOTS = '<i style="--c:#f8ec9e"></i><i style="--c:#a9a5f3"></i><i style="--c:#6b66d4"></i>', AGAIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg>';
+  var ARROW = '<svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>';
   var WHERE = { win: 'เครื่อง Windows', lin: 'เครื่อง Linux', esx: 'หน้าเว็บ ESXi', con: 'หน้าจอ VM' };
-  var STAGES = [['1. เตรียมเครื่อง', ['vm', 'vm-windows']], ['2. ลง server', ['zabbix', 'wazuh']], ['3. ลง agent ทุกเครื่อง', ['agent-linux', 'agent-windows']]];
+  var STAGES = [
+    { t: 'เตรียมเครื่อง', d: 'สร้าง VM บน ESXi แล้วลงระบบปฏิบัติการ มีภาพหน้าจอทุกขั้น', ids: ['vm', 'vm-windows'] },
+    { t: 'ลง server', d: 'เครื่องกลางที่เก็บข้อมูลและมีหน้าเว็บให้ดู ลงทั้งสองตัวบนเครื่องเดียวกันได้', ids: ['zabbix', 'wazuh'] },
+    { t: 'ลง agent', d: 'ทำบนทุกเครื่องที่อยากเฝ้า แล้วเครื่องจะรายงานเข้า server เอง', ids: ['agent-linux', 'agent-windows'] }
+  ];
   var SHORT = { 'vm': ['VM Oracle Linux', 'ESXi, Linux 8.10'], 'vm-windows': ['VM Windows Server', 'ESXi, Windows 2022'], 'zabbix': ['Zabbix server', 'สถานะเครื่อง, กราฟ'], 'wazuh': ['Wazuh server', 'log ความปลอดภัย'], 'agent-linux': ['Agent บน Linux', 'EL, Ubuntu, Debian'], 'agent-windows': ['Agent บน Windows', 'Server, Windows 10/11'] };
   var AFTER = { 'vm': ['zabbix', 'wazuh'], 'vm-windows': ['agent-windows'], 'zabbix': ['agent-linux', 'agent-windows', 'wazuh'], 'wazuh': ['agent-linux', 'agent-windows'], 'agent-linux': ['agent-windows'], 'agent-windows': ['agent-linux'] };
 
@@ -463,30 +610,54 @@ exit</pre>
   var memory = {};
   function getDone(id) { return memory[id] || (memory[id] = store('done-' + id) || {}); }
 
-  ['ไม่ต้องแก้ IP ในคำสั่งติดตั้ง', 'agent เพิ่มตัวเองเข้า server', 'รันซ้ำได้ถ้าค้างกลางทาง'].forEach(function (t) { $('facts').appendChild(el('li', '', CHECK + '<span>' + t + '</span>')); });
-
   /* theme */
   var root = document.documentElement;
   function isDark() { var t = root.getAttribute('data-theme'); return t ? t === 'dark' : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches); }
-  function themeLabel() { $('theme').querySelector('span').textContent = isDark() ? 'โหมดสว่าง' : 'โหมดมืด'; }
+  function themeLabel() { var d = isDark(); $('dark-on').setAttribute('aria-pressed', d); $('dark-off').setAttribute('aria-pressed', !d); }
   var saved = store('theme'); if (saved && !root.getAttribute('data-theme')) root.setAttribute('data-theme', saved);
-  $('theme').addEventListener('click', function () {
-    var next = isDark() ? 'light' : 'dark';
-    function apply() { root.setAttribute('data-theme', next); store('theme', next); }
+  function setTheme(next) {
+    if (isDark() === (next === 'dark')) return;
+    function apply() { root.setAttribute('data-theme', next); store('theme', next); themeLabel(); }
     if (document.startViewTransition && !mq.matches) document.startViewTransition(apply); else apply();
-  });
+  }
+  $('dark-on').addEventListener('click', function () { setTheme('dark'); }); $('dark-off').addEventListener('click', function () { setTheme('light'); });
+  new MutationObserver(themeLabel).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+  if (window.matchMedia) { var ds = matchMedia('(prefers-color-scheme: dark)'); if (ds.addEventListener) ds.addEventListener('change', themeLabel); }
+  themeLabel();
+
+  var belt = RUNS_ON.map(function (r) { return '<li>' + r + '</li>'; }).join('');
+  $('belt').innerHTML = belt + (mq.matches ? '' : belt.replace(/<li>/g, '<li aria-hidden="true">'));
 
   /* side menu */
   var ring = '<svg class="ring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle class="v" cx="12" cy="12" r="9" pathLength="100"/></svg>';
   var links = {};
-  STAGES.forEach(function (st) {
-    var g = el('div', 'stage'); g.appendChild(el('span', '', st[0]));
-    st[1].forEach(function (id) {
-      var a = el('a', 'route', ICON[byId[id].icon] + '<span><b>' + SHORT[id][0] + '</b><small>' + SHORT[id][1] + '</small></span>' + ring);
-      a.href = '#' + id; links[id] = a; g.appendChild(a);
+  var cardLinks = {}, jobs = [];
+  /* isometric block: centre of the top face, half width, height, three tones */
+  function iso(x, y, w, h, tone) {
+    var q = w / 2, T = { l: ['#c4c1fb', '#8a85e6', '#a39ef1'], i: ['#8c87ec', '#4d48ad', '#6b66d4'], b: ['#fbf3b8', '#d3bd57', '#e8d67d'] }[tone];
+    function p(c, a) { return '<path fill="' + c + '" d="M' + a.map(function (o) { return o.join(' '); }).join('L') + 'z"/>'; }
+    return p(T[1], [[x - w, y], [x, y + q], [x, y + q + h], [x - w, y + h]]) + p(T[2], [[x + w, y], [x, y + q], [x, y + q + h], [x + w, y + h]]) + p(T[0], [[x, y - q], [x + w, y], [x, y + q], [x - w, y]]);
+  }
+  function g(d, inner) { return '<g style="--d:' + d + 's">' + inner + '</g>'; }
+  function leds(x, y, n) { var s = ''; for (var k = 0; k < n; k++) s += '<circle class="led" style="--d:' + -k * .45 + 's" cx="' + (x + k * 9) + '" cy="' + (y + k * 4.5) + '" r="2.6" fill="#f8ec9e"/>'; return s; }
+  function wire(x1, y1, x2, y2, d) { return '<path d="M' + x1 + ' ' + y1 + 'L' + x2 + ' ' + y2 + '" stroke="#8c87ec" stroke-width="2" stroke-dasharray="3 5"/>' + (mq.matches ? '' : '<circle r="4" fill="#8c87ec"><animateMotion dur="2.4s" begin="' + d + 's" repeatCount="indefinite" path="M' + x1 + ' ' + y1 + 'L' + x2 + ' ' + y2 + '"/></circle>'); }
+  var ART = [
+    g(-.8, iso(100, 138, 70, 10, 'b')) + g(-.4, iso(100, 104, 70, 10, 'i')) + g(0, iso(100, 70, 70, 10, 'l')),
+    g(-.5, iso(100, 118, 62, 30, 'i') + leds(48, 138, 4)) + g(0, iso(100, 66, 62, 30, 'l') + leds(48, 86, 4)),
+    wire(48, 74, 100, 104, 0) + wire(152, 74, 100, 104, -.8) + wire(48, 148, 100, 110, -1.5) + wire(152, 148, 100, 110, -2.1) + g(0, iso(100, 92, 34, 24, 'l')) + g(-.6, iso(46, 58, 20, 12, 'b')) + g(-1.1, iso(154, 58, 20, 12, 'i')) + g(-1.7, iso(46, 142, 20, 12, 'i')) + g(-2.3, iso(154, 142, 20, 12, 'b'))
+  ];
+  STAGES.forEach(function (st, n) {
+    var job = el('article', 'job', '<span class="no" aria-hidden="true">/0' + (n + 1) + '</span><svg class="art" viewBox="0 0 200 200" fill="none" aria-hidden="true">' + ART[n] + '</svg><h3>' + (n + 1) + '. ' + st.t + '</h3><p>' + st.d + '</p>'), box = el('div', 'go2');
+    st.ids.forEach(function (id) {
+      var c = el('a', '', ICON[byId[id].icon] + '<span>' + SHORT[id][0] + '</span><small></small>' + ring); c.href = '#' + id; cardLinks[id] = c; box.appendChild(c);
+      var a = el('a', 'route', ICON[byId[id].icon] + '<span>' + SHORT[id][0] + '</span>' + ring); a.href = '#' + id; links[id] = a; $('routes').appendChild(a);
     });
-    $('routes').appendChild(g);
+    job.appendChild(box); $('cards').appendChild(job); jobs.push(job);
   });
+  function setCurrent(id) {
+    [links, cardLinks].forEach(function (m) { Object.keys(m).forEach(function (k) { if (k === id) m[k].setAttribute('aria-current', 'page'); else m[k].removeAttribute('aria-current'); }); });
+    STAGES.forEach(function (st, n) { jobs[n].classList.toggle('on', st.ids.indexOf(id) > -1); });
+  }
   function glide(instant) {
     var a = links[current], g = $('glider'); if (!a) return;
     if (instant) g.style.transition = 'none';
@@ -501,7 +672,7 @@ exit</pre>
   /* progress counts the steps that cannot be skipped */
   function tally(p) { var d = getDone(p.id), need = 0, n = 0; p.steps.forEach(function (s, i) { if (!s.opt) { need++; if (d[i]) n++; } }); return { n: n, need: need, full: n === need }; }
   function paintProgress() {
-    PATHS.forEach(function (p) { var t = tally(p); links[p.id].classList.toggle('full', t.full); links[p.id].querySelector('.v').style.strokeDashoffset = 100 - t.n / t.need * 100; });
+    PATHS.forEach(function (p) { var t = tally(p); [links, cardLinks].forEach(function (m) { m[p.id].querySelector('.v').style.strokeDashoffset = 100 - t.n / t.need * 100; }); cardLinks[p.id].querySelector('small').textContent = t.full ? 'เสร็จแล้ว' : t.n ? t.n + ' จาก ' + t.need + ' ขั้น' : t.need + ' ขั้น'; });
     var p = byId[current], t = tally(p), d = getDone(p.id);
     Array.prototype.forEach.call($('p-segs').children, function (s, i) { s.classList.toggle('on', !!d[i]); });
     $('p-prog').classList.toggle('full', t.full);
@@ -542,6 +713,42 @@ exit</pre>
     return box;
   }
 
+  /* terminal: lines appear in order, commands and answers are typed; space is reserved so nothing jumps */
+  function terminal(title, set) {
+    var box = el('div', 'term', '<header>' + DOTS + '<span>' + title + '</span></header>'), pre = el('pre'), run = 0, lines = [];
+    var again = btn('', AGAIN + 'เล่นซ้ำ', function () { api.play(); }); box.firstChild.appendChild(again); box.appendChild(pre);
+    function fill() {
+      pre.textContent = ''; lines = set.map(function (l) {
+        var k = l[0], row = el('span', 'l'), o = { row: row };
+        if (k === '$' || k === '>') { row.appendChild(el('span', 'p', (l[2] ? l[2] : '') + (k === '$' ? '$ ' : '&gt; '))); o.type = l[1]; o.speed = 14; }
+        else if (k === '?') { var q = el('span', 'q'); q.textContent = l[1]; row.appendChild(q); o.type = l[2]; o.speed = 62; o.pause = 520; }
+        else if (k === 'ok') { row.classList.add('ok'); row.appendChild(el('b', '', '[OK] ')); row.appendChild(document.createTextNode(l[1])); }
+        else { if (k === '#') row.classList.add('st'); if (k === '.') row.classList.add('dim'); row.appendChild(document.createTextNode((k === '#' ? '==> ' : '') + l[1])); }
+        if (o.type != null) { o.a = el('span'); o.b = el('span', 'ghosted'); row.appendChild(o.a); row.appendChild(o.b); o.a.textContent = o.type; }
+        pre.appendChild(row); return o;
+      });
+    }
+    function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+    var api = {
+      node: box,
+      swap: function (s) { set = s; run++; fill(); if (!mq.matches) api.play(); },
+      rest: function () { run++; fill(); },
+      play: async function () {
+        var me = ++run; fill(); if (mq.matches) return;
+        lines.forEach(function (o) { o.row.classList.add('wait'); if (o.type != null) { o.a.textContent = ''; o.b.textContent = o.type; } });
+        await wait(380);
+        for (var i = 0; i < lines.length; i++) {
+          var o = lines[i]; if (me !== run) return; o.row.classList.remove('wait');
+          if (o.type == null) { await wait(o.row.classList.contains('st') ? 420 : 260); continue; }
+          var c = el('span', 'caret'); o.row.insertBefore(c, o.b); if (o.pause) await wait(o.pause);
+          for (var n = 1; n <= o.type.length; n++) { if (me !== run) return; o.a.textContent = o.type.slice(0, n); o.b.textContent = o.type.slice(n); await wait(o.speed); }
+          await wait(o.pause ? 360 : 460); if (i < lines.length - 1) c.remove();
+        }
+      }
+    };
+    fill(); return api;
+  }
+
   /* keeps one element steady (or glides it to a given height) while folds around it change size */
   var hold = 0;
   function steady(node, target) {
@@ -559,12 +766,12 @@ exit</pre>
   }
 
   var current = null, items = [], showAll = false;
-  function setOpen(i, on) { var it = items[i]; it.li.classList.toggle('open', on); it.top.setAttribute('aria-expanded', on); }
+  function setOpen(i, on) { var it = items[i]; if (it.term && on !== it.li.classList.contains('open')) { if (on && !showAll) it.term.play(); else it.term.rest(); } it.li.classList.toggle('open', on); it.top.setAttribute('aria-expanded', on); }
   function openOnly(i, target) {
     items.forEach(function (_, k) { setOpen(k, showAll || k === i); });
     if (i != null && items[i]) steady(items[i].li, target);
   }
-  function topLine() { return innerWidth <= 980 ? 76 : 24; }
+  function topLine() { return 82; }
   function mark(i, v) {
     var d = getDone(current); d[i] = v; store('done-' + current, d);
     items[i].li.classList.toggle('done', v); items[i].num.setAttribute('aria-pressed', v); items[i].label(); paintProgress();
@@ -592,7 +799,7 @@ exit</pre>
     it.top.appendChild(h); it.top.appendChild(el('span', 'where ' + (s.w === 'con' ? 'esx' : s.w), WHERE[s.w])); it.top.insertAdjacentHTML('beforeend', CHEV);
     it.top.setAttribute('aria-controls', 'fold-' + i); card.appendChild(it.top);
 
-    var fold = el('div', 'fold'), clip = el('div'), inner = el('div', 'inner' + (s.img ? ' pic' : '')), text = el('div', 'text'); fold.id = 'fold-' + i;
+    var fold = el('div', 'fold'), clip = el('div'), inner = el('div', 'inner' + (s.img || s.term ? ' pic' : '')), text = el('div', 'text'); fold.id = 'fold-' + i;
     if (s.n) text.appendChild(note(s.n));
     if (s.spec) {
       var html = '<table class="spec"><thead><tr>' + s.spec[0].map(function (c) { return '<th scope="col">' + c + '</th>'; }).join('') + '</tr></thead><tbody>' +
@@ -604,7 +811,7 @@ exit</pre>
       s.pick.forEach(function (o, k) {
         var b = btn('', o[0], function () {
           Array.prototype.forEach.call(seg.children, function (x) { x.setAttribute('aria-pressed', x === b); });
-          slot.textContent = ''; var row = cmdRow(o[1], s.w); slot.appendChild(row);
+          slot.textContent = ''; var row = cmdRow(o[1], s.w); if (it.term) it.term.swap(s.term[k]); slot.appendChild(row);
           if (!mq.matches && row.animate && li.classList.contains('open')) row.animate([{ opacity: .2, transform: 'translateX(14px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
         });
         b.setAttribute('aria-pressed', k === 0); seg.appendChild(b);
@@ -624,11 +831,15 @@ exit</pre>
     inner.appendChild(text);
     if (s.img) {
       var im = el('img'); im.src = IMG(s.img); im.alt = s.alt; im.loading = 'lazy'; im.decoding = 'async'; im.width = DIM[s.img][0]; im.height = DIM[s.img][1];
-      var fb = btn('shot', '', function () { zoom(im, fb); }); fb.setAttribute('aria-label', 'ขยายภาพ: ' + s.alt); fb.appendChild(im); inner.appendChild(fb);
+      var fb = btn('shot', '', function () { zoom(im, fb); }); fb.setAttribute('aria-label', 'ขยายภาพ: ' + s.alt); fb.appendChild(im); var pic = el('div', 'aside'); pic.appendChild(fb); inner.appendChild(pic);
+    }
+    if (s.term) {
+      it.term = terminal('ตัวอย่างหน้าจอ', s.pick ? s.term[0] : s.term);
+      var side = el('div', 'aside'); side.appendChild(it.term.node); inner.appendChild(side);
     }
     var act = el('div', 'act'), go = btn('go', '', function () { if (getDone(p.id)[i]) { mark(i, false); return; } mark(i, true); advance(i); }); act.appendChild(go);
     if (s.opt) act.appendChild(btn('ghost', 'ข้ามขั้นนี้', function () { advance(i); }));
-    it.label = function () { var d = !!getDone(p.id)[i]; go.innerHTML = d ? '<span>ยังไม่เสร็จ ทำใหม่</span>' : '<span>' + (i === p.steps.length - 1 ? 'ทำเสร็จแล้ว' : 'เสร็จแล้ว ไปขั้นต่อไป') + '</span>' + ARROW; };
+    it.label = function () { var d = !!getDone(p.id)[i]; go.classList.toggle('undo', d); go.innerHTML = d ? '<span>ยังไม่เสร็จ ทำใหม่</span>' : '<span>' + (i === p.steps.length - 1 ? 'ทำเสร็จแล้ว' : 'เสร็จแล้ว ไปขั้นต่อไป') + '</span><span class="dot">' + ARROW + '</span>'; };
     it.label(); inner.appendChild(act);
     clip.appendChild(inner); fold.appendChild(clip); card.appendChild(fold); li.appendChild(card);
     return it;
@@ -636,7 +847,7 @@ exit</pre>
 
   function render(id) {
     var p = byId[id], d = getDone(id); current = id;
-    Object.keys(links).forEach(function (k) { if (k === id) links[k].setAttribute('aria-current', 'page'); else links[k].removeAttribute('aria-current'); });
+    setCurrent(id);
     $('p-title').textContent = p.title;
     $('p-meta').innerHTML = p.meta.map(function (m) { return '<span>' + m[0] + ' <b>' + m[1] + '</b></span>'; }).join('');
     $('p-segs').innerHTML = p.steps.map(function (s, i) { return '<i style="--i:' + i + '"' + (s.opt ? ' class="opt"' : '') + '></i>'; }).join('');
@@ -645,23 +856,24 @@ exit</pre>
     var first = p.steps.findIndex(function (_, i) { return !d[i]; });
     items.forEach(function (_, i) { setOpen(i, showAll || i === first); });
     var af = $('p-after'); af.innerHTML = '<p>เสร็จแล้วทำต่อได้ที่</p>';
-    AFTER[id].forEach(function (n, k) { var a = el('a', k ? 'ghost' : 'go', '<span>' + SHORT[n][0] + '</span>' + ARROW); a.href = '#' + n; af.appendChild(a); });
+    AFTER[id].forEach(function (n, k) { var a = el('a', k ? 'ghost' : 'go', '<span>' + SHORT[n][0] + '</span>' + (k ? ARROW : '<span class="dot">' + ARROW + '</span>')); a.href = '#' + n; af.appendChild(a); });
     paintAll(); paintProgress();
   }
 
+  function toPanel(instant) { scrollTo({ top: $('panel').getBoundingClientRect().top + scrollY - topLine() - 14, behavior: instant || mq.matches ? 'instant' : 'smooth' }); }
   var turn = 0;
   function show(id) {
     if (id === current) return;
     var first = current === null, parts = function () { return [$('p-head')].concat(items.map(function (i) { return i.li; })).slice(0, 14); };
     if (first || mq.matches || !document.body.animate) { render(id); glide(true); return; }
     var mine = ++turn, panel = $('panel');
-    Object.keys(links).forEach(function (k) { if (k === id) links[k].setAttribute('aria-current', 'page'); else links[k].removeAttribute('aria-current'); });
+    setCurrent(id);
     var was = current; current = id; glide(false); current = was;
     var out = panel.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-8px)' }], { duration: 150, easing: 'ease-in', fill: 'forwards' });
     out.onfinish = function () {
       out.cancel(); if (mine !== turn) return;
       render(id);
-      if (panel.getBoundingClientRect().top < 0) scrollTo({ top: panel.getBoundingClientRect().top + scrollY - topLine(), behavior: 'instant' });
+      toPanel(panel.getBoundingClientRect().top < 0);
       parts().forEach(function (n, i) { n.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 480, delay: i * 38, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }); });
     };
   }
@@ -670,6 +882,13 @@ exit</pre>
 
   function route() { var h = location.hash.slice(1); if (byId[h]) show(h); else if (current === null) show('vm'); }
   addEventListener('hashchange', route); route();
+  if (byId[location.hash.slice(1)] && scrollY < 10) requestAnimationFrame(function () { toPanel(true); });
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="#"]'); if (!a) return; var id = a.getAttribute('href').slice(1);
+    if (id === current) { e.preventDefault(); toPanel(); }
+    else if (!byId[id] && $(id)) { e.preventDefault(); scrollTo({ top: $(id).getBoundingClientRect().top + scrollY - (id === 'jobs' ? 12 : 76), behavior: mq.matches ? 'instant' : 'smooth' }); }
+  });
+  if (window.IntersectionObserver) new IntersectionObserver(function (e) { var x = e[e.length - 1]; $('dock').classList.toggle('show', !x.isIntersecting && x.boundingClientRect.top < 0); }, { rootMargin: '-96px 0px 0px 0px' }).observe($('jobs'));
   if (window.ResizeObserver) new ResizeObserver(function () { glide(true); }).observe($('routes'));
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { glide(true); });
 
@@ -691,75 +910,73 @@ exit</pre>
     }
   }
 
-  /* hero map: machines circle the server and send their readings in; their ZBX tag is green like in the Hosts page */
-  (function () {
-    var cv = $('map'), g = cv.getContext && cv.getContext('2d'); if (!g) return;
-    var W = 0, H = 0, C = {}, raf = 0, seen = true, last = 0, clock = 0, px = 0, py = 0, tx = 0, ty = 0, waves = [], sent = [];
-    var A = [['web01', 'lin', 0, .4], ['win01', 'win', 0, 2.5], ['db01', 'lin', 0, 4.6], ['app01', 'lin', 1, 0], ['win02', 'win', 1, 1.2], ['mail01', 'lin', 1, 2.45], ['hr-pc', 'win', 1, 3.75], ['backup', 'lin', 1, 5.05]]
-      .map(function (a, i) { return { name: a[0], os: a[1], ring: a[2], a: a[3], next: .5 + i * .43, born: i * .13 }; });
-    function colors() { var s = getComputedStyle(root); ['bg', 'surface', 'surface-2', 'ink', 'muted', 'line', 'accent', 'done', 'done-ink', 'lin', 'win'].forEach(function (k) { C[k] = s.getPropertyValue('--' + k).trim(); }); }
-    function size() { var r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); if (mq.matches || !raf) draw(); }
-    function R(i) { return (i ? .43 : .265) * W; }
-    function tilt() { return .36 + py * .05; }
-    function mid() { return [W * .5 + px * 6, H * .54]; }
-    function pos(n) { var c = mid(), r = R(n.ring), s = Math.sin(n.a); return { x: c[0] + Math.cos(n.a) * r + px * 8 * s, y: c[1] + s * r * tilt(), z: s }; }
-    function poly(pts, fill, stroke) { g.beginPath(); pts.forEach(function (p, i) { g[i ? 'lineTo' : 'moveTo'](p[0], p[1]); }); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = 1.25; g.stroke(); } }
-    function slab(x, y, w, h, hue, label, k) {
-      var q = w * .5;
-      poly([[x - w, y], [x, y + q], [x, y + q + h], [x - w, y + h]], C['surface-2'], hue);
-      poly([[x + w, y], [x, y + q], [x, y + q + h], [x + w, y + h]], C.surface, hue);
-      poly([[x, y - q], [x + w, y], [x, y + q], [x - w, y]], C.surface, hue);
-      for (var i = 0; i < 3; i++) { var on = Math.sin(clock * 3.1 + i * 1.9 + k * 2.3) > -.2; g.globalAlpha = on ? 1 : .25; g.fillStyle = hue; var lx = x - w * (.8 - i * .17), ly = y + (w - (x - lx)) * .5 + h * .5; g.beginPath(); g.arc(lx, ly, Math.max(1.5, w * .032), 0, 7); g.fill(); }
-      g.globalAlpha = 1; g.save(); g.transform(1, -.5, 0, 1, x + w * .5, y + q * .5 + h * .5); g.fillStyle = C.ink; g.font = '600 ' + Math.max(9, w * .22) + 'px "Chakra Petch", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, 0, 0); g.restore();
-    }
-    function agent(n) {
-      var p = pos(n), k = Math.max(0, Math.min(1, (clock - n.born) / .6 + (mq.matches ? 1 : .35))), s = (.86 + p.z * .14) * Math.max(.72, Math.min(1.1, W / 620));
-      g.globalAlpha = k * (.72 + .28 * (p.z + 1) / 2);
-      var w = 13 * s, hue = C[n.os];
-      poly([[p.x - w, p.y], [p.x, p.y + w * .5], [p.x, p.y + w], [p.x - w, p.y + w * .5]], C['surface-2'], hue);
-      poly([[p.x + w, p.y], [p.x, p.y + w * .5], [p.x, p.y + w], [p.x + w, p.y + w * .5]], C.surface, hue);
-      poly([[p.x, p.y - w * .5], [p.x + w, p.y], [p.x, p.y + w * .5], [p.x - w, p.y]], hue, hue);
-      var f = Math.max(10.5, 12.5 * s); g.font = '500 ' + f + 'px "IBM Plex Mono", monospace'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-      var ly = p.y + w + f + 4; g.fillStyle = C.ink; g.fillText(n.name, p.x, ly);
-      if (W > 460) { var tw = f * 2.3, th = f * 1.2; g.fillStyle = C.done; g.fillRect(p.x - tw / 2, ly + 5, tw, th); g.fillStyle = C['done-ink']; g.font = '600 ' + f * .82 + 'px "IBM Plex Mono", monospace'; g.textBaseline = 'middle'; g.fillText('ZBX', p.x, ly + 5.5 + th / 2); }
-      g.globalAlpha = 1;
-    }
-    function ellipse(r, col, al, lw) { var c = mid(); g.globalAlpha = al; g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.ellipse(c[0], c[1], r, r * tilt(), 0, 0, 7); g.stroke(); g.globalAlpha = 1; }
-    function draw() {
-      if (!W) return; g.clearRect(0, 0, W, H); var c = mid(), u = Math.min(W * .1, H * .19);
-      ellipse(R(0), C.line, 1, 1.25); ellipse(R(1), C.line, 1, 1.25);
-      waves.forEach(function (w) { var k = w.t / 1.5; ellipse(u * 1.1 + k * (R(1) - u) * .62, w.c, (1 - k) * .55, 1.5); });
-      sent.forEach(function (s) {
-        var a = pos(s.n), b = [c[0], c[1] - u * .1], m = [(a.x + b[0]) / 2, Math.min(a.y, b[1]) - H * .13], e = s.t * s.t * (3 - 2 * s.t);
-        for (var i = 9; i >= 0; i--) { var t = e - i * .022; if (t < 0) continue; var q = 1 - t; g.globalAlpha = (1 - i / 10) * .9; g.fillStyle = C[s.n.os]; g.beginPath(); g.arc(q * q * a.x + 2 * q * t * m[0] + t * t * b[0], q * q * a.y + 2 * q * t * m[1] + t * t * b[1], 3.1 - i * .24, 0, 7); g.fill(); }
-        g.globalAlpha = 1;
+  /* hero terminal */
+  var demo = terminal('เครื่อง Linux ที่จะลง agent', T_LIN[0]); $('demo').appendChild(demo.node); demo.play();
+
+  /* before / after */
+  function side(title, file, rows) {
+    var sec = el('section', '', '<h3><b>' + title + '</b><span>' + file + '</span></h3>'), pre = el('pre'), code = el('code');
+    pre.tabIndex = 0; pre.setAttribute('aria-label', title + ' ' + file);
+    rows.forEach(function (r) { var l = el('span', 'l' + (r[0] === '-' ? ' del' : r[0] === '+' ? ' add' : '')); l.setAttribute('data-m', r[0]); l.textContent = r[1]; code.appendChild(l); });
+    pre.appendChild(code); sec.appendChild(pre); return sec;
+  }
+  function compare(d, move) {
+    var box = $('cmp'); box.textContent = '';
+    box.appendChild(side('ก่อน', d.file, d.a)); box.appendChild(side('หลัง', d.file, d.b)); box.appendChild(el('span', 'vs', ARROW));
+    var why = $('cmp-why'); why.innerHTML = '<p>' + d.why + '</p>'; var own = el('div', 'cmds', '<p class="lbl">ดูค่าในเครื่องของคุณ</p>'); own.appendChild(cmdRow(d.cmd, 'lin')); why.appendChild(own);
+    if (move && !mq.matches && box.animate) Array.prototype.forEach.call(box.querySelectorAll('.del, .add'), function (l, i) { l.animate([{ opacity: 0, transform: 'translateX(' + (l.classList.contains('add') ? 26 : -26) + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: i * 55, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }); });
+  }
+  DIFFS.forEach(function (d, i) {
+    var b = btn('', d.name, function () { Array.prototype.forEach.call($('cmp-pick').children, function (x) { x.setAttribute('aria-pressed', x === b); }); compare(d, true); });
+    b.setAttribute('aria-pressed', i === 0); $('cmp-pick').appendChild(b);
+  });
+  compare(DIFFS[0]);
+
+  /* entrances: titles slide out of the panel edge, cards rise; both start as they come into view and rest visible */
+  function curve(steps, from) { var sum = 0, all = steps.reduce(function (x, y) { return x + y; }); return [{ transform: from, easing: 'linear' }].concat(steps.map(function (s) { sum += s; return { transform: from.replace(/-?[\d.]+/, function (v) { return v * (1 - sum / all); }), easing: 'linear' }; })); }
+  if (window.IntersectionObserver && !mq.matches && document.body.animate) {
+    var SLIDE = [13, 63, 69, 66, 57, 47, 40, 32, 26, 22, 17, 13, 10, 7, 5, 3, 1], RISE = [87, 71, 61, 51, 42, 34, 28, 21, 17, 13, 9, 6, 5, 2, 1];
+    var enter = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (!e.isIntersecting) return; enter.unobserve(e.target); if (e.boundingClientRect.top < innerHeight * .4) return;
+        if (e.target.classList.contains('phd')) { e.target.firstChild.animate(curve(SLIDE, 'translateX(-460px)'), { duration: 530, fill: 'backwards' }); e.target.lastChild.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 650, delay: 260, fill: 'backwards' }); }
+        else jobs.forEach(function (j, i) { j.animate(curve(RISE, 'translateY(260px)'), { duration: 620, delay: i * 110, fill: 'backwards' }); });
       });
-      var order = A.slice().sort(function (a, b) { return Math.sin(a.a) - Math.sin(b.a); });
-      order.forEach(function (n) { if (Math.sin(n.a) < 0) agent(n); });
-      var bob = mq.matches ? 0 : Math.sin(clock * 1.1) * 2.2;
-      slab(c[0], c[1] - u * .05, u, u * .42, C.accent, 'ZABBIX', 0); slab(c[0], c[1] - u * .82 + bob, u, u * .42, C.accent, 'WAZUH', 1);
-      order.forEach(function (n) { if (Math.sin(n.a) >= 0) agent(n); });
-    }
-    function tick(t) {
-      raf = requestAnimationFrame(tick); var dt = Math.min(.05, (t - last) / 1000 || 0); last = t; clock += dt;
-      px += (tx - px) * Math.min(1, dt * 4); py += (ty - py) * Math.min(1, dt * 4);
-      A.forEach(function (n) { n.a += dt * (n.ring ? .055 : -.085); if (clock > n.next) { n.next = clock + 3.2 + Math.random() * 1.4; sent.push({ n: n, t: 0 }); } });
-      sent = sent.filter(function (s) { s.t += dt / 1.25; if (s.t < 1) return true; waves.push({ t: 0, c: C[s.n.os] }); return false; });
-      waves = waves.filter(function (w) { return (w.t += dt) < 1.5; }); draw();
-    }
-    function run() { var want = seen && !document.hidden && !mq.matches; if (want && !raf) { last = performance.now(); raf = requestAnimationFrame(tick); } else if (!want && raf) { cancelAnimationFrame(raf); raf = 0; draw(); } }
-    colors(); if (mq.matches) clock = 9; size();
-    if (window.ResizeObserver) new ResizeObserver(size).observe(cv); else addEventListener('resize', size);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.phd'), function (n) { enter.observe(n); }); enter.observe($('cards'));
+  }
+
+  /* velvet: four sheets, back to front, lit from the upper left; sheen grows where the cloth turns away */
+  (function () {
+    var cv = $('velvet'), gl = cv.getContext('webgl', { alpha: true, antialias: false, powerPreference: 'low-power' }); if (!gl) return;
+    var FS = 'precision highp float;uniform vec2 r;uniform float t;uniform float side;' +
+      'float H(vec2 p,float s){p+=.16*vec2(sin(p.y*2.4+t*.31+s),cos(p.x*2.-t*.26+s*1.7));float h=.34*sin(p.x*4.2+p.y*5.2+s*2.1+t*.24);h+=.21*sin(p.x*9.4+p.y*4.4+s*4.+t*.33);h+=.1*sin(p.x*6.+p.y*15.+s*1.3-t*.36);h+=.045*sin(p.x*24.+p.y*11.+s*3.-t*.3);return h;}' +
+      'float E(vec2 p,float i){return p.y-(.03+i*.235+.16*p.x+.055*sin(p.x*3.6+i*2.3+t*.35)+.025*sin(p.x*8.+i*4.1-t*.3));}' +
+      'vec3 C(float i){return i<.5?vec3(.725,.710,.975):i<1.5?vec3(.540,.575,.930):i<2.5?vec3(.350,.325,.780):vec3(.975,.925,.640);}' +
+      'void main(){vec2 p=vec2(gl_FragCoord.x,r.y-gl_FragCoord.y)/r.y;vec3 c=vec3(0.);float a=0.;' +
+      'for(int k=0;k<4;k++){float i=float(k),e=E(p,i);if(e<-.004)continue;float s=i*1.9+.6,d=.004;float h=H(p,s);vec2 g=vec2(H(p+vec2(d,0.),s)-h,H(p+vec2(0.,d),s)-h)/d;g.y-=1.1*exp(-e*34.);' +
+      'vec3 n=normalize(vec3(-g*.42,1.));float l=max(dot(n,normalize(vec3(-.45,-.62,.64))),0.),rim=pow(1.-n.z,1.6);vec3 b=C(i),sh=mix(b*b,b,.35);sh.b=mix(sh.b,b.b,.5);vec3 o=mix(sh,b*1.08,smoothstep(.12,.86,l))+mix(b,vec3(1.),.55)*rim*.42;' +
+      'if(k<3){float q=-E(p,i+1.);o*=1.-.42*exp(-max(q,0.)*11.);}' +
+      'float w=smoothstep(-.003,.003,e);c=mix(c,o,w);a=max(a,w);}' +
+      'float x=gl_FragCoord.x/r.x+.03*sin(p.y*7.+t*.3);a*=mix(1.-smoothstep(.70,.99,x),1.,side);gl_FragColor=vec4(c*a,a);}';
+    function sh(k, src) { var o = gl.createShader(k); gl.shaderSource(o, src); gl.compileShader(o); return o; }
+    var pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 v;void main(){gl_Position=vec4(v,0.,1.);}')); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return;
+    gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    var v = gl.getAttribLocation(pr, 'v'); gl.enableVertexAttribArray(v); gl.vertexAttribPointer(v, 2, gl.FLOAT, false, 0, 0);
+    var uR = gl.getUniformLocation(pr, 'r'), uT = gl.getUniformLocation(pr, 't'), uS = gl.getUniformLocation(pr, 'side'), raf = 0, seen = true, last = 0, time = 3, scale = 1, slow = 0, count = 0, still = false;
+    function draw() { gl.uniform2f(uR, cv.width, cv.height); gl.uniform1f(uT, time); gl.uniform1f(uS, innerWidth <= 900 ? 1 : 0); gl.drawArrays(gl.TRIANGLES, 0, 3); cv.classList.add('live'); }
+    function size() { var r = cv.getBoundingClientRect(), k = Math.min(1, 900 / Math.max(1, r.width)) * scale; cv.width = Math.max(1, r.width * k); cv.height = Math.max(1, r.height * k); gl.viewport(0, 0, cv.width, cv.height); draw(); }
+    function tick(n) { raf = requestAnimationFrame(tick); if (n - last < 30) return;
+      /* machines without a GPU (a VM console): draw smaller first, then hold a still picture */
+      count++; if (n - last > 41) slow++; if (count === 24) { if (slow > 14) { if (scale === 1) { scale = .4; size(); } else { still = true; run(); return; } } count = slow = 0; }
+      time += Math.min(.1, (n - last) / 1000); last = n; draw(); }
+    function run() { var want = seen && !still && !document.hidden && !mq.matches; if (want && !raf) { last = performance.now(); raf = requestAnimationFrame(tick); } else if (!want && raf) { cancelAnimationFrame(raf); raf = 0; } }
+    size(); if (window.ResizeObserver) new ResizeObserver(size).observe(cv);
     if (window.IntersectionObserver) new IntersectionObserver(function (e) { seen = e[e.length - 1].isIntersecting; run(); }).observe(cv);
-    document.addEventListener('visibilitychange', run); if (mq.addEventListener) mq.addEventListener('change', run);
-    function retheme() { colors(); themeLabel(); if (!raf) draw(); }
-    new MutationObserver(retheme).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
-    if (window.matchMedia) { var ds = matchMedia('(prefers-color-scheme: dark)'); if (ds.addEventListener) ds.addEventListener('change', retheme); }
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (!raf) draw(); });
-    addEventListener('pointermove', function (e) { if (e.pointerType === 'touch') return; tx = e.clientX / innerWidth * 2 - 1; ty = e.clientY / innerHeight * 2 - 1; }, { passive: true });
+    document.addEventListener('visibilitychange', run); cv.addEventListener('webglcontextlost', function () { seen = false; run(); cv.classList.remove('live'); });
     run();
   })();
-  themeLabel();
 })();
 </script>
 </body>
