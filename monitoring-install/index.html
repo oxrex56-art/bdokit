@@ -281,6 +281,19 @@ exit</pre>
   var BLOB = 'https://github.com/oxrex56-art/bdokit/blob/main/monitoring-install/';
   var run = function (f) { return 'sudo bash -c "$(curl -fsSL ' + RAW + f + ')"'; };
 
+  // ทางเลือก: พิมพ์/วางคำสั่งจากเครื่อง Windows เข้าไปที่เครื่อง Linux ผ่าน SSH
+  var SSH_STEP = { w: 'win', t: 'เข้าเครื่อง Linux จาก cmd ของ Windows ด้วย SSH', opt: 'ทางเลือก วางคำสั่งง่ายกว่าพิมพ์ที่หน้าจอ VM',
+    n: 'ทำที่เครื่อง Windows ของคุณ เปิด <code>cmd</code> ธรรมดา (ไม่ต้อง administrator) แล้วพิมพ์ <code>ssh ชื่อผู้ใช้@IP</code><br>• <b>ชื่อผู้ใช้</b> คือชื่อที่ใช้ล็อกอินเครื่อง Linux (เช่น <code>hr</code>, <code>ox</code> หรือ <code>root</code>) ไม่ใช่ชื่อผู้ใช้ Windows<br>• <b>IP</b> คือเลข IP ของเครื่อง Linux ดูได้ที่หน้าจอเครื่องนั้นด้วยคำสั่ง <code>hostname -I</code> ตัวอย่างข้างล่างให้แก้เป็นของคุณ<br>• ครั้งแรกจะถาม <code>Are you sure you want to continue connecting</code> ให้พิมพ์ <code>yes</code> เต็มคำแล้ว Enter<br>• จากนั้นใส่<b>รหัสผ่านของผู้ใช้ Linux นั้น</b> ตอนพิมพ์จะไม่เห็นตัวอักษร เป็นเรื่องปกติ<br>• เข้าสำเร็จเมื่อพรอมต์เปลี่ยนเป็นแบบ <code>[hr@localhost ~]$</code> จากนี้ <b>ทุกคำสั่งที่ขั้นต่อไปบอกให้ทำที่เครื่อง Linux ให้พิมพ์หรือวาง (คลิกขวาในหน้าต่าง cmd) ลงในหน้าต่างนี้ได้เลย</b><br>• เลิกใช้พิมพ์ <code>exit</code><br>อย่าต่อคำสั่งติดตั้งท้ายบรรทัด ssh เช่น <code>ssh hr@IP "คำสั่ง"</code> เพราะคำถามของสคริปต์จะไม่ขึ้น ให้เข้าไปก่อนแล้วค่อยพิมพ์ในนั้น<br>ถ้าขึ้น <code>not in the sudoers file</code> ให้พิมพ์ <code>su -</code> ใส่รหัส root แล้วรันคำสั่งโดยตัด <code>sudo</code> ออก',
+    c: [
+      ['เข้าเครื่อง Linux (แก้ hr และ IP เป็นของคุณ)', 'ssh hr@10.10.10.150'],
+      ['ถ้าขึ้น <code>ssh is not recognized</code> ให้ลง OpenSSH Client ใน PowerShell แบบ administrator ก่อน', 'Add-WindowsCapability -Online -Name OpenSSH.Client~~~~0.0.1.0'],
+      ['ถ้าขึ้น <code>Connection refused</code> หรือ <code>timed out</code> ให้ไปพิมพ์ 3 บรรทัดนี้ที่หน้าจอเครื่อง Linux เพื่อเปิด SSH (ทำครั้งเดียว)', 'sudo systemctl enable --now sshd'],
+      'sudo firewall-cmd --permanent --add-service=ssh',
+      'sudo firewall-cmd --reload',
+      ['ถ้าขึ้น <code>REMOTE HOST IDENTIFICATION HAS CHANGED</code> (สร้างเครื่องใหม่แต่ใช้ IP เดิม) ให้ล้างคีย์เก่าที่ Windows แล้วลองใหม่', 'ssh-keygen -R 10.10.10.150']
+    ],
+    e: 'พรอมต์ขึ้นเป็นชื่อเครื่อง Linux เช่น <code>[hr@localhost ~]$</code>' };
+
   var ICON = {
     server: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6"/></svg>',
     shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.6-3.4 8-8 9-4.6-1-8-4.4-8-9V6l8-3z"/><path d="M8.5 12l2.5 2.5 4.5-5" stroke-linecap="round"/></svg>',
@@ -328,6 +341,7 @@ exit</pre>
     { id: 'zabbix', icon: 'server', name: 'Zabbix server', on: 'เครื่อง Oracle Linux 8 ใหม่', title: 'ติดตั้ง Zabbix server',
       meta: [['ใช้กับ', 'Oracle Linux 8'], ['ใช้เวลา', '5 ถึง 10 นาที'], ['ต้องมี', 'อินเทอร์เน็ต, สิทธิ์ sudo']],
       steps: [
+        SSH_STEP,
         { w: 'lin', t: 'ติดตั้ง Zabbix server คำสั่งเดียวจบ', n: 'สคริปต์ถาม 3 ข้อตอนต้น ทุกข้อกด Enter ได้ แล้วทำเองจนจบ ไม่ต้องกรอกหน้าตั้งค่าในเว็บ<br>1. <b>รหัสฐานข้อมูล</b> กด Enter ให้สคริปต์สร้างให้ (เก็บไว้ที่ <code>/root/zabbix-db-password.txt</code>) ไม่ต้องจำ<br>2. <b>รหัส Admin ใหม่ของเว็บ</b> พิมพ์รหัสที่จะใช้ล็อกอินเว็บ อย่างน้อย 8 ตัว ห้ามมีคำว่า zabbix หรือ admin หรือกด Enter เพื่อใช้ <code>zabbix</code> ไปก่อน<br>3. <b>ล็อก IP</b> กด Enter เพื่อล็อก IP ของ server ไม่ให้เปลี่ยน<br>สคริปต์จะลงทุกอย่าง ทดสอบฐานข้อมูล ตั้งค่าหน้าเว็บ ให้ server รับ agent ใหม่อัตโนมัติ แล้วตรวจผลให้<br><b>ถ้าเครื่องนี้มี Zabbix 6.4</b> จะถามว่าจะอัปเกรดเป็น 8.0 ไหม พิมพ์ <code>y</code> (สำรองฐานข้อมูลให้ก่อน ข้อมูลเดิมอยู่ครบ)<br>ถ้าติดตั้งค้างหรือ error ครึ่งทาง รันคำสั่งเดิมซ้ำได้เลย ส่วนที่เสร็จแล้วจะข้ามให้', c: [run('install-zabbix.sh')], e: 'กรอบ <b>ติดตั้งเสร็จ</b> ทุกบรรทัดขึ้น [OK] พร้อมที่อยู่เว็บ ชื่อผู้ใช้ และ IP ของ server' },
         { w: 'win', t: 'เปิดเว็บแล้วล็อกอิน', n: 'เปิดที่อยู่ที่สคริปต์บอก เช่น <code>http://10.10.10.129/</code> จะเข้าหน้าล็อกอินทันที<br>Username <code>Admin</code> (A ตัวใหญ่) Password คือรหัสที่ตั้งในข้อ 2 (ถ้ากด Enter ไว้คือ <code>zabbix</code> ให้เปลี่ยนที่ User settings > Profile)', c: [] },
         { w: 'lin', t: 'ดูที่อยู่เว็บอีกครั้ง', opt: 'เมื่อลืม', c: ['echo "http://$(hostname -I | awk \'{print $1}\')/"'], e: 'ที่อยู่ เช่น <code>http://10.10.10.129/</code>' }
@@ -335,6 +349,7 @@ exit</pre>
     { id: 'wazuh', icon: 'shield', name: 'Wazuh server', on: 'Oracle Linux 8 · 4 CPU · 8 GB RAM', title: 'ติดตั้ง Wazuh server',
       meta: [['ใช้กับ', 'Oracle Linux 8 (เครื่องเดียวกับ Zabbix ได้)'], ['ใช้เวลา', '10 ถึง 20 นาที'], ['ต้องมี', '4 CPU, 8 GB RAM, ดิสก์ว่าง 50 GB']],
       steps: [
+        SSH_STEP,
         { w: 'lin', t: 'ล็อก IP ของเครื่องไว้', opt: 'ข้ามได้ถ้าทำแล้ว', n: 'ถ้าทำในเส้นทาง Zabbix แล้วบนเครื่องเดียวกัน สคริปต์จะบอกว่า Already fixed', c: [run('lock-ip.sh')] },
         { w: 'lin', t: 'ติดตั้ง Wazuh แบบ all-in-one', n: 'WAZUH_IGNORE_CHECK=1 ให้ตัวติดตั้งทำงานต่อบน Oracle Linux ซึ่ง Wazuh ไม่ได้รับรองอย่างเป็นทางการ', c: ['sudo env WAZUH_IGNORE_CHECK=1 bash -c "$(curl -fsSL ' + RAW + 'install-wazuh.sh)"'], e: 'Installation finished พร้อมรหัสผ่าน admin จดเก็บไว้ทันที' },
         { w: 'lin', t: 'ดูที่อยู่เว็บของเครื่องนี้', c: ['echo "https://$(hostname -I | awk \'{print $1}\')/"'], e: 'เปิดในเบราว์เซอร์ จะมีคำเตือนใบรับรอง กด Advanced แล้วไปต่อ' },
@@ -343,6 +358,7 @@ exit</pre>
     { id: 'agent-linux', icon: 'tux', name: 'Agent บน Linux', on: 'Oracle Linux, RHEL, Rocky, Ubuntu, Debian', title: 'ติดตั้ง agent บนเครื่อง Linux',
       meta: [['ใช้กับ', 'EL 8/9, Ubuntu 20.04 ถึง 24.04, Debian 11 ถึง 13'], ['ใช้เวลา', '2 ถึง 3 นาที'], ['ต้องรู้', 'IP ของ server']],
       steps: [
+        SSH_STEP,
         { w: 'lin', t: 'ตั้งชื่อเครื่องให้ไม่ซ้ำ', opt: 'ถ้ายังชื่อ localhost', n: 'ชื่อนี้คือชื่อที่จะขึ้นใน Zabbix และ Wazuh เปลี่ยนคำว่า web01 เป็นชื่อที่ต้องการ', c: ['sudo hostnamectl set-hostname web01'] },
         { w: 'lin', t: 'ติดตั้ง agent', n: 'เลือกบรรทัดเดียวตามที่ต้องการ ก่อนแต่ละคำถามจะมีกรอบสีเหลือง <b>ต้องใส่อะไร</b> อธิบายไว้ (ภาษาไทยเมื่อจอแสดงได้ คอนโซลดำของ VM จะเป็นภาษาอังกฤษ)<br>1. <b>เลือก 1, 2 หรือ 3</b> ว่าจะลงอะไร<br>2. <b>ชื่อ agent</b> กด Enter เพื่อใช้ชื่อเครื่อง<br>3. <b>Zabbix server IP</b> = เลข IP ของเครื่องที่ลง Zabbix server (เลขเดียวกับที่ใช้เปิดเว็บ Zabbix) เช่น <code>10.10.10.129</code> ห้ามใส่ชื่อเว็บอย่าง myHR และห้ามใส่ IP ของเครื่องนี้เอง สคริปต์ทดสอบให้ก่อน ถ้าต่อไม่ถึงจะบอกสาเหตุและให้พิมพ์ใหม่<br>4. <b>รหัสผ่าน Admin ของ Zabbix</b> = รหัสที่ใช้ล็อกอินเว็บ Zabbix ด้วยชื่อ Admin (ยังไม่เคยเปลี่ยนคือ <code>zabbix</code>) ไม่ใช่รหัส root ถ้าใส่ผิดจะให้ลองใหม่ได้อีก 2 ครั้ง กด Enter เพื่อข้ามได้<br>5. <b>Wazuh manager IP</b> ถ้าอยู่เครื่องเดียวกับ Zabbix กด Enter ได้เลย<br>ถ้า Zabbix server ยังเป็น 6.4 สคริปต์จะเสนอลง agent 6.4 ให้ตรงกับ server (กด Enter)<br>Wazuh ไม่ต้องใช้รหัส agent จะลงทะเบียนกับ server เองและสคริปต์รอจนต่อติด ถ้า server เปลี่ยน IP ภายหลัง รันคำสั่งเดิมซ้ำแล้วใส่ IP ใหม่ได้เลย', c: [['ลงทั้ง Zabbix และ Wazuh (มีเมนูให้เลือก)', run('install-agents-linux.sh')], ['ลง Zabbix agent อย่างเดียว', run('install-agents-linux.sh') + ' install -t zabbix'], ['ลง Wazuh agent อย่างเดียว', run('install-agents-linux.sh') + ' install -t wazuh']], e: '<code>[OK] zabbix-agent2 is running</code> และ <code>[OK] wazuh-agent is running</code>' },
         { w: 'win', t: 'ตรวจว่าเครื่องขึ้นในหน้าเว็บ', n: '<b>Zabbix</b> เปิด Monitoring > Hosts จะเห็นชื่อเครื่องนี้ในกลุ่ม Linux servers ไอคอน ZBX จะเป็นสีเขียวภายใน 1 ถึง 2 นาที <b>Wazuh</b> เปิดหน้า Agents จะเห็นชื่อเครื่องนี้เป็น Active', c: [] }
@@ -363,6 +379,7 @@ exit</pre>
     ['Install-Agents.ps1', 'agent บน Windows'],
     ['setup-autoreg.sh', 'ให้ Zabbix รับ agent ใหม่เอง'],
     ['lock-ip.sh', 'ล็อก IP เครื่อง Linux'],
+    ['manual-zabbix-agent2-linux.md', 'คู่มือลง Zabbix agent2 ทีละคำสั่ง (ไม่ใช้สคริปต์)'],
     ['Lock-IP.ps1', 'ล็อก IP เครื่อง Windows']
   ];
 
