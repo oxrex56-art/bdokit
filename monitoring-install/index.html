@@ -322,8 +322,23 @@
   details[open]::details-content { height: auto; opacity: 1; }
   details > div { padding: 2px 4px 20px; display: grid; gap: 12px; max-width: 80ch; min-width: 0; }
   .snip { background: var(--code); color: var(--code-ink); font: .9rem/1.65 var(--mono); padding: 15px 18px; border-radius: 16px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
-  footer { padding: 0 clamp(14px, 4vw, 56px) 44px; color: var(--muted); font-size: .94rem; }
+  footer { padding: 0 clamp(14px, 4vw, 56px) 28px; color: var(--muted); font-size: .94rem; }
   footer p { max-width: 90ch; border-top: 1px solid var(--line); padding-top: 20px; }
+
+  .hh p { margin-top: 10px; color: var(--muted); }
+
+  /* ---------- contact ---------- */
+  #contact { margin-bottom: 12px; } #contact :focus-visible { outline-color: var(--lilac); }
+  .talk { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px 48px; align-items: center; }
+  .talk p { color: var(--soft); font-size: 1.08rem; max-width: 50ch; margin-top: 12px; }
+  .ways { list-style: none; padding: 0; display: grid; gap: 12px; }
+  .way { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 16px 18px; border-radius: 20px; box-shadow: inset 0 0 0 1.5px var(--card-line); }
+  .way > svg { width: 28px; height: 28px; color: var(--lilac); }
+  .way small { display: block; color: var(--soft); font-size: .92rem; line-height: 1.4; }
+  .way code { font: 500 1.3rem/1.4 var(--sans); user-select: all; }
+  .way .pill svg { width: 16px; height: 16px; } .way .pill:hover, .way.sent .pill { background: var(--butter); border-color: var(--butter); color: #141123; }
+  @media (max-width: 820px) { .talk { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 420px) { .way { grid-template-columns: 26px minmax(0, 1fr); } .way .pill { grid-column: 1 / -1; justify-content: center; } }
 
   .zoom { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; cursor: zoom-out; border: 0; background: transparent;
     padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
@@ -338,7 +353,7 @@
   <div class="stagebox">
     <canvas class="velvet" id="velvet" aria-hidden="true"></canvas>
     <div class="tab tl"><span class="brand"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 12h4l3-8 5 16 3-8h5"/></svg></i>Monitoring install</span></div>
-    <nav class="links" aria-label="ส่วนของหน้า"><a href="#jobs">เลือกงาน</a><a href="#compare">สคริปต์แก้อะไรบ้าง</a><a href="#help">ถ้าติดปัญหา</a></nav>
+    <nav class="links" aria-label="ส่วนของหน้า"><a href="#jobs">เลือกงาน</a><a href="#compare">สคริปต์แก้อะไรบ้าง</a><a href="#help">ถ้าติดปัญหา</a><a href="#contact">ติดต่อ</a></nav>
     <div class="tab tr">
       <a class="pill hide-s" href="https://github.com/oxrex56-art/bdokit/tree/main/monitoring-install" target="_blank" rel="noopener">GitHub</a>
       <a class="pill solid" href="#jobs"><span class="dot"><svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></span>เลือกงาน</a>
@@ -393,7 +408,7 @@
   </section>
   <div class="wide">
   <section class="more" id="help">
-    <h2>ถ้าติดปัญหา</h2>
+    <div class="hh"><h2>ถ้าติดปัญหา</h2><p>ไม่เจออาการของคุณ <a href="#contact">ติดต่อที่นี่</a></p></div>
     <div class="help">
     <details><summary>ตัวติดตั้ง Oracle Linux ไม่เห็นดิสก์</summary><div>
       <p>ปิด VM แล้วเข้า Edit settings เปลี่ยน SCSI Controller 0 เป็น <code>LSI Logic SAS</code> แล้วเปิดเครื่องใหม่</p>
@@ -440,6 +455,19 @@ exit</pre>
   </div>
 </main>
 <footer class="wide"><p>รหัสผ่านทุกตัวให้พิมพ์เองตอนเครื่องถาม อย่าวางรหัสผ่านลงในหน้านี้หรือในแชต และเปลี่ยนรหัสผ่านเริ่มต้นของ Zabbix (Admin / zabbix) ทันทีหลังเข้าระบบครั้งแรก</p></footer>
+
+<section class="block panel" id="contact">
+  <div class="wide talk">
+    <div>
+      <h2>ยังแก้ไม่ได้ ทักมาได้</h2>
+      <p>ส่งภาพหน้าจอที่ขึ้นข้อความผิดพลาด พร้อมบอกว่าทำงานไหนและติดขั้นที่เท่าไร จะช่วยดูได้เร็วขึ้น ปิดรหัสผ่านในภาพก่อนส่งทุกครั้ง</p>
+    </div>
+    <ul class="ways">
+      <li class="way"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h16v11h-8.5L7 20.5v-4H4z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01" stroke-width="2.6"/></svg><span><small>Discord</small><code>pnsy_5</code></span><button type="button" class="pill" id="dc"></button></li>
+      <li class="way"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5h4l1.6-2.5h4.8L16 7.5h4v11.5H4z"/><circle cx="12" cy="13" r="3.4"/></svg><span><small>Instagram</small><code>pnsy_5</code></span><a class="pill" href="https://www.instagram.com/pnsy_5/" target="_blank" rel="noopener">เปิดโปรไฟล์</a></li>
+    </ul>
+  </div>
+</section>
 
 <script>
 (function () {
@@ -912,6 +940,8 @@ exit</pre>
 
   /* hero terminal */
   var demo = terminal('เครื่อง Linux ที่จะลง agent', T_LIN[0]); $('demo').appendChild(demo.node); demo.play();
+
+  var dc = $('dc'); dc.innerHTML = COPY + '<span>คัดลอกชื่อ</span>'; dc.setAttribute('aria-label', 'คัดลอกชื่อ Discord'); dc.addEventListener('click', function () { copyText('pnsy_5', dc, dc.parentNode); });
 
   /* before / after */
   function side(title, file, rows) {
