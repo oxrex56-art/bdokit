@@ -241,10 +241,6 @@
   details[open]::details-content { height: auto; opacity: 1; }
   details > div { padding: 2px 4px 18px; display: grid; gap: 12px; max-width: 80ch; min-width: 0; }
   .snip { margin: 0; background: var(--code-bg); color: var(--code-ink); font: .9rem/1.65 var(--mono); padding: 14px 18px; border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
-  .files { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); column-gap: 32px; border-top: 1px solid var(--line); }
-  .file { display: grid; gap: 1px; padding: 11px 4px; border-bottom: 1px solid var(--line); text-decoration: none; min-width: 0; }
-  .file b { font: 500 .92rem var(--mono); overflow-wrap: anywhere; } .file span { font-size: .9rem; color: var(--muted); }
-  .file:hover b { text-decoration: underline; text-underline-offset: 4px; }
   footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var(--muted); font-size: .92rem; }
   footer p { max-width: 90ch; }
 
@@ -284,7 +280,6 @@
     </div>
     <div class="jump">
       <a class="ghost" href="#help">ถ้าติดปัญหา</a>
-      <a class="ghost" href="#scripts">ไฟล์สคริปต์</a>
     </div>
   </div>
 
@@ -317,16 +312,19 @@
       <p>ตรวจว่า IP ไม่เปลี่ยน <code>hostname -I</code> ถ้าเปลี่ยนบ่อย ให้ทำขั้น "ล็อก IP" ในงาน Wazuh server หรือ VM Oracle Linux</p>
     </div></details>
     <details><summary>agent ขึ้นใน Zabbix หรือ Wazuh ไม่ได้</summary><div>
-      <p>ถ้าไอคอน ZBX เป็นสีเทาหรือแดง ให้รันคำสั่งติดตั้ง agent ซ้ำ ใส่ IP ของ Zabbix server เป็นตัวเลข และใส่รหัส Admin สคริปต์จะแก้ค่าในเครื่องและใน Zabbix ให้ตรงกัน</p>
+      <p>ถ้าไอคอน ZBX เป็นสีเทาหรือแดง ให้รันคำสั่งติดตั้ง agent ซ้ำแบบ <b>เลือกเอง</b> ใส่ IP ของ Zabbix server เป็นตัวเลข และใส่รหัส Admin สคริปต์จะแก้ค่าในเครื่องและใน Zabbix ให้ตรงกัน</p>
       <p>ส่วนใหญ่เกิดจากใส่ IP ของ server ผิด หรือ IP ของ server เปลี่ยนไปแล้ว รันคำสั่งติดตั้ง agent ซ้ำอีกครั้ง แล้วใส่ IP ที่ถูกต้อง สคริปต์จะแก้ค่าและรีสตาร์ตให้เอง ไม่ติดตั้งซ้ำ</p>
       <p>ชื่อ agent ห้ามซ้ำกัน ถ้าทุกเครื่องชื่อ <code>localhost</code> ให้ตั้งชื่อใหม่ก่อน <code>sudo hostnamectl set-hostname ชื่อใหม่</code></p>
+    </div></details>
+    <details><summary>ลงแบบสั้นแล้วเครื่องไม่ขึ้นใน Zabbix</summary><div>
+      <p>รอ 2 นาที แล้วกด Reset ที่ตัวกรองในหน้า Hosts ถ้ายังไม่ขึ้น แปลว่า server ยังไม่ได้ตั้งให้รับ agent อัตโนมัติ (server ที่ลงด้วยสคริปต์รุ่นเก่า) ให้รันคำสั่งติดตั้ง agent ซ้ำแบบ <b>เลือกเอง</b> แล้วใส่รหัส Admin ของ Zabbix</p>
     </div></details>
     <details><summary>ลืมรหัสผ่าน Admin ของเว็บ Zabbix</summary><div>
       <p>บนเครื่อง Zabbix server รันคำสั่งนี้ รหัส Admin จะกลับเป็น <code>zabbix</code> แล้วล็อกอินและเปลี่ยนรหัสใหม่ทันที</p>
       <pre class="snip">sudo -u postgres psql zabbix -c "UPDATE users SET passwd='\$2y\$10\$92nDno4n0Zm7Ej7Jfsz8WukBfgSS/U0QkIuu8WkJPihXBb2A1UrEK' WHERE username='Admin';"</pre>
     </div></details>
     <details><summary>ลืมรหัสผ่านฐานข้อมูล Zabbix</summary><div>
-      <p>ดูได้ด้วย <code>sudo cat /root/zabbix-db-password.txt</code> หรือรันคำสั่งติดตั้ง Zabbix server ซ้ำบนเครื่องเดิมแล้วกด Enter สคริปต์จะตั้งรหัสใหม่ให้ฐานข้อมูล ไฟล์ตั้งค่า server และหน้าเว็บให้ตรงกัน ข้อมูลเดิมไม่หาย</p>
+      <p>ดูได้ด้วย <code>sudo cat /root/zabbix-db-password.txt</code> หรือรันคำสั่งติดตั้ง Zabbix server ซ้ำบนเครื่องเดิม สคริปต์จะตั้งรหัสใหม่ให้ฐานข้อมูล ไฟล์ตั้งค่า server และหน้าเว็บให้ตรงกัน ข้อมูลเดิมไม่หาย</p>
       <p>ถ้าหน้าเว็บขึ้น <b>Cannot connect to the database</b> ให้รันคำสั่งติดตั้ง Zabbix server ซ้ำ สคริปต์จะทดสอบและแก้การเชื่อมต่อฐานข้อมูลให้เอง</p>
     </div></details>
     <details><summary>ลืมรหัสผ่าน root ของเครื่อง Linux</summary><div>
@@ -341,12 +339,10 @@ exit</pre>
     <details><summary>ลืมรหัสผ่าน admin ของ Wazuh</summary><div>
       <p>ใช้คำสั่งในขั้นสุดท้ายของ Wazuh server ระวังตัวที่หน้าตาคล้ายกัน เช่น เลข 0 กับตัว O และตัว l กับ I</p>
     </div></details>
-  </div></section>
-    <section class="more" id="scripts">
-      <h2>ไฟล์สคริปต์</h2>
-      <p>ทุกคำสั่งในหน้านี้ดึงไฟล์จาก repo <code>oxrex56-art/bdokit</code> เปิดอ่านก่อนรันได้</p>
-      <div class="files" id="files"></div>
-    </section>
+    <details><summary>อยากลง Zabbix agent2 เองทีละคำสั่ง ไม่ใช้สคริปต์</summary><div>
+      <p>อ่าน <a href="https://github.com/oxrex56-art/bdokit/blob/main/monitoring-install/manual-zabbix-agent2-linux.md" target="_blank" rel="noopener">คู่มือลง Zabbix agent2 บน Linux</a></p>
+    </div></details>
+    </div></section>
   </main>
 </div>
 <footer><div class="shell"><p>รหัสผ่านทุกตัวให้พิมพ์เองตอนเครื่องถาม อย่าวางรหัสผ่านลงในหน้านี้หรือในแชต และเปลี่ยนรหัสผ่านเริ่มต้นของ Zabbix (Admin / zabbix) ทันทีหลังเข้าระบบครั้งแรก</p></div></footer>
@@ -354,8 +350,8 @@ exit</pre>
 <script>
 (function () {
   var RAW = 'https://raw.githubusercontent.com/oxrex56-art/bdokit/main/monitoring-install/';
-  var BLOB = 'https://github.com/oxrex56-art/bdokit/blob/main/monitoring-install/';
   var run = function (f) { return 'sudo bash -c "$(curl -fsSL ' + RAW + f + ')"'; };
+  var ps = function (o) { return 'powershell -ep bypass -c "iwr -useb ' + RAW + 'Install-Agents.ps1 -OutFile $env:TEMP\\Install-Agents.ps1; & $env:TEMP\\Install-Agents.ps1' + o + '"'; };
 
   // optional first step of every Linux route: type and paste from a Windows machine over SSH
   var SSH_STEP = { w: 'win', t: 'เข้าเครื่อง Linux จาก cmd ของ Windows ด้วย SSH', opt: 'ทางเลือก วางคำสั่งง่ายกว่าพิมพ์ที่หน้าจอ VM',
@@ -418,8 +414,8 @@ exit</pre>
       meta: [['ใช้กับ', 'Oracle Linux 8'], ['ใช้เวลา', '5 ถึง 10 นาที'], ['ต้องมี', 'อินเทอร์เน็ต, สิทธิ์ sudo']],
       steps: [
         SSH_STEP,
-        { w: 'lin', t: 'ติดตั้ง Zabbix server คำสั่งเดียวจบ', n: 'สคริปต์ถาม 3 ข้อตอนต้น ทุกข้อกด Enter ได้ แล้วทำเองจนจบ ไม่ต้องกรอกหน้าตั้งค่าในเว็บ<br>1. <b>รหัสฐานข้อมูล</b> กด Enter ให้สคริปต์สร้างให้ (เก็บไว้ที่ <code>/root/zabbix-db-password.txt</code>) ไม่ต้องจำ<br>2. <b>รหัส Admin ใหม่ของเว็บ</b> พิมพ์รหัสที่จะใช้ล็อกอินเว็บ อย่างน้อย 8 ตัว ห้ามมีคำว่า zabbix หรือ admin หรือกด Enter เพื่อใช้ <code>zabbix</code> ไปก่อน<br>3. <b>ล็อก IP</b> กด Enter เพื่อล็อก IP ของ server ไม่ให้เปลี่ยน<br>สคริปต์จะลงทุกอย่าง ทดสอบฐานข้อมูล ตั้งค่าหน้าเว็บ ให้ server รับ agent ใหม่อัตโนมัติ แล้วตรวจผลให้<br><b>ถ้าเครื่องนี้มี Zabbix 6.4</b> จะถามว่าจะอัปเกรดเป็น 8.0 ไหม พิมพ์ <code>y</code> (สำรองฐานข้อมูลให้ก่อน ข้อมูลเดิมอยู่ครบ)<br>ถ้าติดตั้งค้างหรือ error ครึ่งทาง รันคำสั่งเดิมซ้ำได้เลย ส่วนที่เสร็จแล้วจะข้ามให้', c: [run('install-zabbix.sh')], e: 'กรอบ <b>ติดตั้งเสร็จ</b> ทุกบรรทัดขึ้น [OK] พร้อมที่อยู่เว็บ ชื่อผู้ใช้ และ IP ของ server' },
-        { w: 'win', t: 'เปิดเว็บแล้วล็อกอิน', n: 'เปิดที่อยู่ที่สคริปต์บอก เช่น <code>http://10.10.10.129/</code> จะเข้าหน้าล็อกอินทันที<br>Username <code>Admin</code> (A ตัวใหญ่) Password คือรหัสที่ตั้งในข้อ 2 (ถ้ากด Enter ไว้คือ <code>zabbix</code> ให้เปลี่ยนที่ User settings > Profile)', c: [] },
+        { w: 'lin', t: 'ติดตั้ง Zabbix server คำสั่งเดียวจบ', n: 'ทั้งสองแบบลง server ฐานข้อมูล และหน้าเว็บให้ครบ ไม่ต้องกรอกหน้าตั้งค่าในเว็บ<br>• <b>แบบสั้น</b> ไม่ถามอะไรเลย ล็อกอินครั้งแรกด้วย <code>Admin</code> / <code>zabbix</code> แล้วเปลี่ยนรหัสเอง<br>• <b>เลือกเอง</b> แสดงส่วนเสริม 4 อย่าง พิมพ์เลขที่จะตัดออก เช่น <code>1,4</code> ได้แก่ 1 agent บน server, 2 รับ agent อัตโนมัติ, 3 เปลี่ยนรหัส Admin, 4 ล็อก IP<br>ถ้าเครื่องนี้มี Zabbix 6.4 สคริปต์จะถามก่อนอัปเกรดเป็น 8.0 พิมพ์ <code>y</code> (สำรองฐานข้อมูลให้ก่อน) ถ้าค้างกลางทาง รันคำสั่งเดิมซ้ำได้', c: [], pick: [['แบบสั้น (แนะนำ)', run('install-zabbix.sh') + ' install -q'], ['เลือกเอง', run('install-zabbix.sh') + ' install -c']], e: 'กรอบ <b>ติดตั้งเสร็จ</b> ทุกบรรทัดขึ้น [OK] พร้อมที่อยู่เว็บ ชื่อผู้ใช้ และ IP ของ server' },
+        { w: 'win', t: 'เปิดเว็บแล้วล็อกอิน', n: 'เปิดที่อยู่ที่สคริปต์บอก เช่น <code>http://10.10.10.129/</code> จะเข้าหน้าล็อกอินทันที<br>Username <code>Admin</code> (A ตัวใหญ่) Password คือ <code>zabbix</code> ให้เปลี่ยนทันทีที่ User settings > Profile (ถ้าตั้งรหัสใหม่ไว้ในแบบเลือกเอง ให้ใช้รหัสนั้น)', c: [] },
         { w: 'lin', t: 'ดูที่อยู่เว็บอีกครั้ง', opt: 'เมื่อลืม', c: ['echo "http://$(hostname -I | awk \'{print $1}\')/"'], e: 'ที่อยู่ เช่น <code>http://10.10.10.129/</code>' }
       ] },
     { id: 'wazuh', icon: 'shield', name: 'Wazuh server', on: 'Oracle Linux 8 · 4 CPU · 8 GB RAM', title: 'ติดตั้ง Wazuh server',
@@ -436,28 +432,18 @@ exit</pre>
       steps: [
         SSH_STEP,
         { w: 'lin', t: 'ตั้งชื่อเครื่องให้ไม่ซ้ำ', opt: 'ถ้ายังชื่อ localhost', n: 'ชื่อนี้คือชื่อที่จะขึ้นใน Zabbix และ Wazuh เปลี่ยนคำว่า web01 เป็นชื่อที่ต้องการ', c: ['sudo hostnamectl set-hostname web01'] },
-        { w: 'lin', t: 'ติดตั้ง agent', n: 'เลือกว่าจะลงอะไร แล้วคัดลอกบรรทัดเดียว ก่อนแต่ละคำถามจะมีกรอบสีเหลือง <b>ต้องใส่อะไร</b> อธิบายไว้ (ภาษาไทยเมื่อจอแสดงได้ คอนโซลดำของ VM จะเป็นภาษาอังกฤษ)<br>1. <b>เลือก 1, 2 หรือ 3</b> ว่าจะลงอะไร<br>2. <b>ชื่อ agent</b> กด Enter เพื่อใช้ชื่อเครื่อง<br>3. <b>Zabbix server IP</b> = เลข IP ของเครื่องที่ลง Zabbix server (เลขเดียวกับที่ใช้เปิดเว็บ Zabbix) เช่น <code>10.10.10.129</code> ห้ามใส่ชื่อเว็บอย่าง myHR และห้ามใส่ IP ของเครื่องนี้เอง สคริปต์ทดสอบให้ก่อน ถ้าต่อไม่ถึงจะบอกสาเหตุและให้พิมพ์ใหม่<br>4. <b>รหัสผ่าน Admin ของ Zabbix</b> = รหัสที่ใช้ล็อกอินเว็บ Zabbix ด้วยชื่อ Admin (ยังไม่เคยเปลี่ยนคือ <code>zabbix</code>) ไม่ใช่รหัส root ถ้าใส่ผิดจะให้ลองใหม่ได้อีก 2 ครั้ง กด Enter เพื่อข้ามได้<br>5. <b>Wazuh manager IP</b> ถ้าอยู่เครื่องเดียวกับ Zabbix กด Enter ได้เลย<br>ถ้า Zabbix server ยังเป็น 6.4 สคริปต์จะเสนอลง agent 6.4 ให้ตรงกับ server (กด Enter)<br>Wazuh ไม่ต้องใช้รหัส agent จะลงทะเบียนกับ server เองและสคริปต์รอจนต่อติด ถ้า server เปลี่ยน IP ภายหลัง รันคำสั่งเดิมซ้ำแล้วใส่ IP ใหม่ได้เลย', c: [], pick: [['ทั้ง Zabbix และ Wazuh', run('install-agents-linux.sh')], ['Zabbix อย่างเดียว', run('install-agents-linux.sh') + ' install -t zabbix'], ['Wazuh อย่างเดียว', run('install-agents-linux.sh') + ' install -t wazuh']], e: '<code>[OK] zabbix-agent2 is running</code> และ <code>[OK] wazuh-agent is running</code>' },
+        { w: 'lin', t: 'ติดตั้ง agent', n: '<b>แบบสั้น</b> ถามแค่ IP ของ server เช่น <code>10.10.10.129</code> (เลขที่ใช้เปิดเว็บ Zabbix) สคริปต์ดูเองว่า server นั้นมี Zabbix หรือ Wazuh แล้วลงให้ตรงกัน จากนั้น server จะเพิ่มเครื่องนี้เอง<br>ใช้<b>เลือกเอง</b>เมื่อ<br>• Zabbix กับ Wazuh อยู่คนละ server<br>• อยากตั้งชื่อ agent เอง<br>• ลงแบบสั้นแล้วเครื่องไม่ขึ้นใน Zabbix แบบนี้จะถามรหัส Admin ของเว็บ Zabbix แล้วเพิ่มเครื่องให้ทันที<br>server เปลี่ยน IP เมื่อไร รันคำสั่งเดิมซ้ำแล้วใส่ IP ใหม่', c: [], pick: [['แบบสั้น (แนะนำ)', run('install-agents-linux.sh') + ' install -q'], ['เลือกเอง', run('install-agents-linux.sh') + ' install -c'], ['Zabbix อย่างเดียว', run('install-agents-linux.sh') + ' install -t zabbix'], ['Wazuh อย่างเดียว', run('install-agents-linux.sh') + ' install -t wazuh']], e: '<code>[OK] zabbix-agent2 … is running</code> และ <code>[OK] wazuh-agent is running</code>' },
         { w: 'win', t: 'ตรวจว่าเครื่องขึ้นในหน้าเว็บ', n: '<b>Zabbix</b> เปิด Monitoring > Hosts จะเห็นชื่อเครื่องนี้ในกลุ่ม Linux servers ไอคอน ZBX จะเป็นสีเขียวภายใน 1 ถึง 2 นาที <b>Wazuh</b> เปิดหน้า Agents จะเห็นชื่อเครื่องนี้เป็น Active', c: [] }
       ] },
     { id: 'agent-windows', icon: 'win', name: 'Agent บน Windows', on: 'Windows Server 2016 ถึง 2025, Windows 10/11', title: 'ติดตั้ง agent บน Windows',
       meta: [['ใช้กับ', 'Windows Server และ Windows 10/11'], ['ใช้เวลา', '2 ถึง 3 นาที'], ['ต้องรู้', 'IP ของ server']],
       steps: [
         { w: 'win', t: 'เปิด Command Prompt แบบ Run as administrator', n: 'กด Start พิมพ์ <code>cmd</code> คลิกขวา เลือก Run as administrator (PowerShell แบบ administrator ก็ได้)', c: [] },
-        { w: 'win', t: 'ติดตั้ง agent', n: 'เลือกว่าจะลงอะไร แล้วคัดลอกบรรทัดเดียว ใช้ได้ทั้ง cmd และ PowerShell ก่อนแต่ละคำถามจะมีกรอบสีเหลือง <b>What to type</b> อธิบายไว้ (ใน Windows Terminal เป็นภาษาไทย)<br>1. <b>เลือก 1, 2 หรือ 3</b> และ <b>ชื่อ agent</b> (กด Enter เพื่อใช้ชื่อเครื่อง)<br>2. <b>Zabbix server IP</b> = เลข IP ของเครื่องที่ลง Zabbix server เช่น <code>10.10.10.129</code> ห้ามใส่ชื่อเว็บหรือ IP ของเครื่องนี้ สคริปต์ทดสอบให้ก่อน<br>3. <b>Zabbix Admin password</b> = รหัสที่ใช้ล็อกอินเว็บ Zabbix ด้วยชื่อ Admin ไม่ใช่รหัส Windows ตอนพิมพ์จะขึ้น * ใส่ผิดลองใหม่ได้ 2 ครั้ง (กด Enter ข้ามได้)<br>4. <b>Wazuh manager IP</b> กด Enter ถ้าอยู่เครื่องเดียวกับ Zabbix<br>ถ้าเคยลง agent รุ่นเก่า (6.4) ไว้ สคริปต์จะเปลี่ยนเป็น 8.0 ให้ ถ้าลงรุ่นเดียวกันแล้วจะแค่แก้ IP และรีสตาร์ต', c: [], pick: [['ทั้ง Zabbix และ Wazuh', 'powershell -ep bypass -c "iwr -useb ' + RAW + 'Install-Agents.ps1 -OutFile $env:TEMP\\Install-Agents.ps1; & $env:TEMP\\Install-Agents.ps1"'], ['Zabbix อย่างเดียว', 'powershell -ep bypass -c "iwr -useb ' + RAW + 'Install-Agents.ps1 -OutFile $env:TEMP\\Install-Agents.ps1; & $env:TEMP\\Install-Agents.ps1 -Zabbix"'], ['Wazuh อย่างเดียว', 'powershell -ep bypass -c "iwr -useb ' + RAW + 'Install-Agents.ps1 -OutFile $env:TEMP\\Install-Agents.ps1; & $env:TEMP\\Install-Agents.ps1 -Wazuh"']], e: '<code>Zabbix Agent 2: Running</code> และ <code>WazuhSvc: Running</code>' },
+        { w: 'win', t: 'ติดตั้ง agent', n: 'ใช้ได้ทั้ง cmd และ PowerShell<br><b>แบบสั้น</b> ถามแค่ IP ของ server เช่น <code>10.10.10.129</code> สคริปต์ดูเองว่า server นั้นมี Zabbix หรือ Wazuh แล้วลงให้ตรงกัน จากนั้น server จะเพิ่มเครื่องนี้เอง<br>ใช้<b>เลือกเอง</b>เมื่อ<br>• Zabbix กับ Wazuh อยู่คนละ server<br>• อยากตั้งชื่อ agent เอง<br>• ลงแบบสั้นแล้วเครื่องไม่ขึ้นใน Zabbix แบบนี้จะถามรหัส Admin ของเว็บ Zabbix แล้วเพิ่มเครื่องให้ทันที<br>ถ้ามี agent รุ่นเก่าอยู่ สคริปต์จะเปลี่ยนรุ่นให้ตรงกับ server', c: [], pick: [['แบบสั้น (แนะนำ)', ps(' -Quick')], ['เลือกเอง', ps(' -Choose')], ['Zabbix อย่างเดียว', ps(' -Zabbix')], ['Wazuh อย่างเดียว', ps(' -Wazuh')]], e: '<code>Zabbix Agent 2: Running</code> และ <code>WazuhSvc: Running</code>' },
         { w: 'win', t: 'ตรวจว่าเครื่องขึ้นในหน้าเว็บ', n: '<b>Zabbix</b> เปิด Monitoring > Hosts จะเห็นชื่อเครื่องนี้ในกลุ่ม Windows servers ไอคอน ZBX จะเป็นสีเขียวภายใน 1 ถึง 2 นาที <b>Wazuh</b> เปิดหน้า Agents จะเห็นชื่อเครื่องนี้เป็น Active', c: [] }
       ] }
   ];
 
-  var FILES = [
-    ['install-zabbix.sh', 'Zabbix 8.0 LTS + PostgreSQL 16 + Nginx (อัปเกรดจาก 6.4 ได้)'],
-    ['install-wazuh.sh', 'Wazuh 4.14 all-in-one'],
-    ['install-agents-linux.sh', 'agent บน Linux'],
-    ['Install-Agents.ps1', 'agent บน Windows'],
-    ['setup-autoreg.sh', 'ให้ Zabbix รับ agent ใหม่เอง'],
-    ['lock-ip.sh', 'ล็อก IP เครื่อง Linux'],
-    ['manual-zabbix-agent2-linux.md', 'คู่มือลง Zabbix agent2 ทีละคำสั่ง (ไม่ใช้สคริปต์)'],
-    ['Lock-IP.ps1', 'ล็อก IP เครื่อง Windows']
-  ];
 
   var DIM = {"os-01-boot": [802, 626], "os-02-summary": [1100, 718], "os-04-user": [1100, 717], "os-05-begin": [1100, 722], "os-06-apps": [1100, 764], "vm-01-create": [1100, 520], "vm-03-name-os": [1100, 680], "vm-04-hardware": [1100, 682], "vm-05-iso": [1100, 680], "vm-06-power": [1100, 591], "win-01-language": [1000, 777], "win-03-edition": [1000, 786], "win-05-custom": [1000, 777], "win-06-disk": [1000, 781], "win-08-password": [1000, 771]};
   var IMG = function (n) { return 'img/' + n + '.webp'; };
@@ -704,8 +690,6 @@ exit</pre>
       big.animate([{ transform: 'none' }, { transform: delta() }], { duration: 320, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }).onfinish = end;
     }
   }
-
-  FILES.forEach(function (f) { var a = el('a', 'file', '<b>' + f[0] + '</b><span>' + f[1] + '</span>'); a.href = BLOB + f[0]; a.target = '_blank'; a.rel = 'noopener'; $('files').appendChild(a); });
 
   /* hero map: machines circle the server and send their readings in; their ZBX tag is green like in the Hosts page */
   (function () {

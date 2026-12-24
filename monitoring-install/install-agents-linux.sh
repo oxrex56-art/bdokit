@@ -10,6 +10,8 @@
 # Usage (as root / via sudo):
 #   sudo bash install-agents-linux.sh                       # interactive menu
 #   sudo bash install-agents-linux.sh -z 10.10.10.129 -w 10.10.10.129 -t both
+#   -q  quick: asks only for the server IP, finds out what runs there and installs the matching agents
+#   -c  choose what to install, the name and the servers yourself
 #   -t zabbix | wazuh | both    -n AGENT_NAME (default: hostname)
 #   ZBX_ADMIN_PASS=...  Zabbix web Admin password (otherwise asked, hidden)
 #   KIT_LANG=en | th    language of the explanations (default: Thai when the screen can show it)
@@ -46,13 +48,16 @@ explain() {
 [ "$(id -u)" -eq 0 ] || die "Run as root: sudo bash $0" "ต้องรันด้วย root: sudo bash $0"
 exec > >(tee -a "$LOG") 2>&1
 
-while getopts "z:w:t:n:h" o; do
+QUICK=""
+while getopts "qcz:w:t:n:h" o; do
   case "$o" in
+    q) QUICK=1 ;;
+    c) QUICK=0 ;;
     z) ZBX_SERVER="$OPTARG" ;;
     w) WAZUH_MANAGER="$OPTARG" ;;
     t) TARGET="$OPTARG" ;;
     n) AGENT_NAME="$OPTARG"; NO_NAME_PROMPT=1 ;;
-    *) sed -n '2,22p' "$0"; exit 0 ;;
+    *) echo "-q | -c | -t zabbix|wazuh|both  -z ZABBIX_IP  -w WAZUH_IP  -n NAME"; exit 0 ;;
   esac
 done
 
@@ -183,6 +188,52 @@ fw_open_zabbix() {
   fi
 }
 
+# ---------- quick: one question, the server IP ----------
+if [ -z "$TARGET" ] && [ -z "$QUICK" ] && [ -t 0 ]; then
+  explain \
+"1 = Quick (recommended): asks only for the server IP, then installs by itself.
+    It looks at what runs on that server and installs the matching agents.
+2 = Choose: pick Zabbix or Wazuh, the agent name and each server yourself.
+Type 1 or 2, or just press Enter for 1." \
+"1 = แบบสั้น (แนะนำ): ถามแค่ IP ของ server แล้วลงให้เอง
+    สคริปต์ดูเองว่า server นั้นมี Zabbix หรือ Wazuh แล้วลง agent ให้ตรงกัน
+2 = เลือกเอง: เลือก Zabbix หรือ Wazuh ตั้งชื่อ และใส่ server แยกกันได้
+พิมพ์ 1 หรือ 2 หรือกด Enter เฉยๆ เพื่อใช้แบบ 1"
+  a=""; read -r -p "$(t "Install type [1]: " "แบบติดตั้ง [1]: ")" a || true
+  case "$a" in 2*) QUICK=0 ;; *) QUICK=1 ;; esac
+fi
+if [ "$QUICK" = 1 ] && [ -z "$TARGET" ]; then
+  SRV="${ZBX_SERVER:-$WAZUH_MANAGER}"
+  [ -n "$SRV" ] || explain \
+"Server IP: the number you type in the browser to open the Zabbix or Wazuh web page,
+for example 10.10.10.129   (on the server, hostname -I shows it)
+Not the site name, and not this machine's own IP (${OWN_IPS_TXT})." \
+"IP ของ server: เลขที่พิมพ์ในเบราว์เซอร์เพื่อเปิดหน้าเว็บ Zabbix หรือ Wazuh
+เช่น 10.10.10.129   (ดูที่เครื่อง server ด้วยคำสั่ง hostname -I)
+ห้ามใส่ชื่อเว็บ และห้ามใส่ IP ของเครื่องนี้เอง (${OWN_IPS_TXT})"
+  while true; do
+    if [ -z "$SRV" ]; then [ -t 0 ] || die "Quick mode needs -z SERVER_IP when there is no terminal"; ask SRV "$(t "Server IP" "IP ของ server")"; fi
+    HAS_Z=0; HAS_W=0
+    if tcp_ok "$SRV" 10051; then HAS_Z=1; fi
+    if tcp_ok "$SRV" 1514 && tcp_ok "$SRV" 1515; then HAS_W=1; fi
+    [ $((HAS_Z + HAS_W)) -gt 0 ] && break
+    check_server "$SRV" "server" 10051 1514 1515 || true
+    [ -t 0 ] || exit 1
+    SRV=""
+  done
+  if [ $HAS_Z -eq 1 ]; then ZBX_SERVER="$SRV"; TARGET=zabbix; fi
+  if [ $HAS_W -eq 1 ]; then WAZUH_MANAGER="$SRV"; if [ $HAS_Z -eq 1 ]; then TARGET=both; else TARGET=wazuh; fi; fi
+  ok "Found on $SRV: $TARGET" "ที่ $SRV พบ: $( [ $HAS_Z -eq 1 ] && printf 'Zabbix ' ; [ $HAS_W -eq 1 ] && printf 'Wazuh' ; true )"
+  # every fresh VM is called localhost, and two agents cannot share a name
+  if [ -z "${NO_NAME_PROMPT:-}" ] && [ "$AGENT_NAME" = localhost ]; then
+    AGENT_NAME="linux-$(awk '{gsub(/\./,"-",$1); print $1}' <<<"$OWN_IPS_TXT")"
+    ok "This machine is still called localhost, so the agent is named $AGENT_NAME" "เครื่องนี้ยังชื่อ localhost จึงตั้งชื่อ agent เป็น $AGENT_NAME"
+  fi
+  NO_NAME_PROMPT=1
+else
+  QUICK=0
+fi
+
 # ---------- menu / input (all questions first, then the install runs by itself) ----------
 if [ -z "$TARGET" ]; then
   [ -t 0 ] || die "No -t given and no terminal for the menu"
@@ -256,7 +307,7 @@ if [ $WANT_ZBX -eq 1 ]; then
     SVMM="$(cut -d. -f1,2 <<<"$SV")"
     ok "Zabbix server version $SV" "Zabbix server เป็นเวอร์ชัน $SV"
     if ver_lt "$SVMM" "$ZBX_VERSION"; then
-      if [ -t 0 ]; then
+      if [ -t 0 ] && [ "$QUICK" = 0 ]; then
         explain \
 "The Zabbix server is version $SV, older than this agent ($ZBX_VERSION).
 An agent newer than its server is not supported.
@@ -279,7 +330,7 @@ agent ที่ใหม่กว่า server ไม่รองรับอย
     fi
   fi
 
-  if [ -z "${ZBX_ADMIN_PASS:-}" ] && [ -t 0 ]; then ask_admin_pass; fi
+  if [ -z "${ZBX_ADMIN_PASS:-}" ] && [ -t 0 ] && [ "$QUICK" = 0 ]; then ask_admin_pass; fi
 fi
 if [ $WANT_WAZ -eq 1 ]; then
   say "Wazuh manager" "Wazuh server (manager)"
@@ -377,6 +428,11 @@ install_zabbix() {
 register_zabbix() {
   local tries=0 rc
   while true; do
+    if [ -z "${ZBX_ADMIN_PASS:-}" ] && [ "$QUICK" = 1 ]; then
+      ok "The Zabbix server adds this machine by itself within 1-2 minutes. If it does not appear, run this again and choose 2." \
+         "Zabbix server จะเพิ่มเครื่องนี้เองภายใน 1-2 นาที ถ้าไม่ขึ้น ให้รันซ้ำแล้วเลือกแบบ 2"
+      return 0
+    fi
     if [ -z "${ZBX_ADMIN_PASS:-}" ]; then
       warn "Skipped adding the host through the API (no Admin password given). Add it in the web page, or run this command again." \
            "ข้ามการเพิ่ม host อัตโนมัติ (ไม่ได้ใส่รหัส Admin) ให้เพิ่มเองในหน้าเว็บ หรือรันคำสั่งนี้ซ้ำแล้วใส่รหัส"

@@ -9,6 +9,8 @@
 #   powershell -ep bypass -c "iwr -useb https://raw.githubusercontent.com/oxrex56-art/bdokit/main/monitoring-install/Install-Agents.ps1 -OutFile $env:TEMP\Install-Agents.ps1; & $env:TEMP\Install-Agents.ps1"
 #
 # Only one product:  add -Zabbix or -Wazuh at the end of the one-line command above.
+# Quick:             add -Quick   (asks only for the server IP, installs the agents that server needs)
+# Pick everything:   add -Choose
 # Language:          add -Thai or -English to force one.
 #
 # Non-interactive:
@@ -18,6 +20,8 @@
 # (config file + service restart). An older Zabbix agent2 is upgraded.
 # =====================================================================
 param(
+    [switch]$Quick,
+    [switch]$Choose,
     [switch]$Zabbix,
     [switch]$Wazuh,
     [string]$ZabbixServer = '',
@@ -385,6 +389,55 @@ try {
     if ($ZabbixServer -and $ZabbixServer -notmatch $SafeName) { throw 'ZabbixServer has unsupported characters' }
     if ($WazuhManager -and $WazuhManager -notmatch $SafeName) { throw 'WazuhManager has unsupported characters' }
 
+    if ($Zabbix -or $Wazuh) { $Quick = $false }
+    elseif (-not $Quick -and -not $Choose) {
+        $__en = @"
+1 = Quick (recommended): asks only for the server IP, then installs by itself.
+    It looks at what runs on that server and installs the matching agents.
+2 = Choose: pick Zabbix or Wazuh, the agent name and each server yourself.
+Type 1 or 2, or just press Enter for 1.
+"@
+        $__th = @"
+1 = แบบสั้น (แนะนำ): ถามแค่ IP ของ server แล้วลงให้เอง
+    สคริปต์ดูเองว่า server นั้นมี Zabbix หรือ Wazuh แล้วลง agent ให้ตรงกัน
+2 = เลือกเอง: เลือก Zabbix หรือ Wazuh ตั้งชื่อ และใส่ server แยกกันได้
+พิมพ์ 1 หรือ 2 หรือกด Enter เฉยๆ เพื่อใช้แบบ 1
+"@
+        Explain $__en $__th
+        $a = Read-Host (T 'Install type [1]' 'แบบติดตั้ง [1]')
+        if ($a -ne '2') { $Quick = $true }
+    }
+
+    if ($Quick) {
+        $srv = if ($ZabbixServer) { $ZabbixServer } else { $WazuhManager }
+        if (-not $srv) {
+            $__en = @"
+Server IP: the number you type in the browser to open the Zabbix or Wazuh web page,
+for example 10.10.10.129   (on the server, hostname -I shows it)
+Not the site name, and not this computer's own IP ($($OwnIps -join ', ')).
+"@
+            $__th = @"
+IP ของ server: เลขที่พิมพ์ในเบราว์เซอร์เพื่อเปิดหน้าเว็บ Zabbix หรือ Wazuh
+เช่น 10.10.10.129   (ดูที่เครื่อง server ด้วยคำสั่ง hostname -I)
+ห้ามใส่ชื่อเว็บ และห้ามใส่ IP ของเครื่องนี้เอง ($($OwnIps -join ', '))
+"@
+            Explain $__en $__th
+        }
+        while ($true) {
+            if (-not $srv) { $srv = Read-Safe (T 'Server IP' 'IP ของ server') }
+            $hasZ = Test-Port $srv 10051
+            $hasW = (Test-Port $srv 1514) -and (Test-Port $srv 1515)
+            if ($hasZ -or $hasW) { break }
+            if ($OwnIps -contains $srv) { Say (T "$srv is THIS computer's own IP. Type the IP of the server machine instead." "$srv คือ IP ของเครื่องนี้เอง ต้องใส่ IP ของเครื่อง server แทน") 'Yellow' }
+            else { Say (T "No Zabbix (10051) or Wazuh (1514, 1515) answers at $srv. Check the IP, that the server is on, and its firewall." "ที่ $srv ไม่มี Zabbix (10051) หรือ Wazuh (1514, 1515) ตอบกลับ ตรวจเลข IP, ว่าเครื่อง server เปิดอยู่ และ firewall ของ server") 'Yellow' }
+            $srv = ''
+        }
+        if ($hasZ) { $Zabbix = $true; $ZabbixServer = $srv }
+        if ($hasW) { $Wazuh = $true; $WazuhManager = $srv }
+        $foundNames = @(); if ($hasZ) { $foundNames += 'Zabbix' }; if ($hasW) { $foundNames += 'Wazuh' }
+        Say (T "Found on ${srv}: $($foundNames -join ', ')" "ที่ $srv พบ: $($foundNames -join ', ')") 'Green'
+    }
+
     if (-not ($Zabbix -or $Wazuh)) {
         $__en = @"
 Choose what to install on THIS computer:
@@ -455,7 +508,9 @@ Zabbix server IP: เลข IP ของเครื่องที่ติด�
             $svMM = ($api.Version.Split('.')[0..1] -join '.')
             Say (T "Zabbix server version $($api.Version)" "Zabbix server เป็นเวอร์ชัน $($api.Version)") 'Green'
             if ([version]$svMM -lt [version]$ZabbixVersion) {
-                if ($ZabbixMsi.ContainsKey($svMM)) {
+                if ($Quick -and $ZabbixMsi.ContainsKey($svMM)) {
+                    $ZabbixVersion = $svMM
+                } elseif ($ZabbixMsi.ContainsKey($svMM)) {
                     $__en = @"
 The Zabbix server is version $($api.Version), older than this agent ($ZabbixVersion).
 An agent newer than its server is not supported.
@@ -481,7 +536,7 @@ agent ที่ใหม่กว่า server ไม่รองรับอย
                 Say (T "Agent version: $ZabbixVersion" "จะลง agent เวอร์ชัน $ZabbixVersion") 'Green'
             }
         }
-        $zbxPass = Read-AdminPass
+        if (-not $Quick) { $zbxPass = Read-AdminPass }
     }
     if ($Wazuh) {
         Step 'Wazuh manager'
@@ -510,6 +565,10 @@ Wazuh manager IP: เลข IP ของเครื่องที่ติด�
         Install-ZabbixAgent2 $ZabbixServer
         $tries = 0
         while ($true) {
+            if (-not $zbxPass -and $Quick) {
+                Say (T 'The Zabbix server adds this computer by itself within 1-2 minutes. If it does not appear, run this again and choose 2.' 'Zabbix server จะเพิ่มเครื่องนี้เองภายใน 1-2 นาที ถ้าไม่ขึ้น ให้รันซ้ำแล้วเลือกแบบ 2') 'Green'
+                break
+            }
             if (-not $zbxPass) {
                 Say (T 'Skipped adding the host through the API (no Admin password given). Add it in the web page, or run this again.' 'ข้ามการเพิ่ม host อัตโนมัติ (ไม่ได้ใส่รหัส Admin) ให้เพิ่มเองในหน้าเว็บ หรือรันคำสั่งนี้ซ้ำแล้วใส่รหัส') 'Yellow'
                 break
