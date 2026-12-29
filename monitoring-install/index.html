@@ -430,6 +430,14 @@
     <details><summary>ตัวติดตั้ง Oracle Linux ไม่เห็นดิสก์</summary><div>
       <p>ปิด VM แล้วเข้า Edit settings เปลี่ยน SCSI Controller 0 เป็น <code>LSI Logic SAS</code> แล้วเปิดเครื่องใหม่</p>
     </div></details>
+    <details><summary>คำสั่ง curl ขึ้น SSL certificate problem: self signed certificate</summary><div>
+      <p>สคริปต์ยังไม่ได้เริ่มทำงาน ไฟร์วอลล์หรือ proxy ของเครือข่ายเปิดตรวจ HTTPS อยู่ แล้วเครื่อง Linux ยังไม่รู้จักใบรับรองของอุปกรณ์นั้น ดูว่าเป็นของใครด้วยคำสั่งนี้ (บรรทัด <code>i:</code> คือผู้ออก)</p>
+      <pre class="snip">echo | openssl s_client -connect raw.githubusercontent.com:443 -servername raw.githubusercontent.com -showcerts 2&gt;/dev/null | grep -E ' (s|i):'</pre>
+      <p>ถ้าเป็นชื่อบริษัทหรือยี่ห้อไฟร์วอลล์ ขอไฟล์ใบรับรอง root CA (แบบ Base-64) จากฝ่าย IT คัดลอกมาไว้ที่ <code>/tmp/company-ca.crt</code> แล้วรันสองบรรทัดนี้บน Oracle Linux, RHEL, Rocky หรือ AlmaLinux</p>
+      <pre class="snip">sudo cp /tmp/company-ca.crt /etc/pki/ca-trust/source/anchors/
+sudo update-ca-trust</pre>
+      <p>บน Ubuntu หรือ Debian ใช้ <code>/usr/local/share/ca-certificates/</code> แทน แล้วรัน <code>sudo update-ca-certificates</code> จากนั้นรันคำสั่งติดตั้งเดิมซ้ำ อย่าใช้ <code>curl -k</code> เพราะเป็นการรันไฟล์ด้วยสิทธิ์ root โดยไม่ตรวจว่าถูกแก้ระหว่างทางหรือไม่</p>
+    </div></details>
     <details><summary>คำสั่ง curl ขึ้น Could not resolve host หรือค้าง</summary><div>
       <p>เครื่องออกอินเทอร์เน็ตไม่ได้ ถ้าตอนติดตั้งลืมเปิด Ethernet ให้รัน <code>sudo nmcli con up ens192</code> ก่อน แล้วลอง <code>ping -c 3 8.8.8.8</code> ถ้าไม่ตอบ ตรวจ gateway และสาย LAN ของ VM ถ้าตอบแต่ชื่อเว็บใช้ไม่ได้ ตรวจ DNS ด้วย <code>cat /etc/resolv.conf</code></p>
     </div></details>
